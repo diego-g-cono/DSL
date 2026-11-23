@@ -54,6 +54,7 @@ dsl = makeTokenParser (emptyDef   { commentStart  = "/*"
                                                        , "="
                                                        , ";"
                                                        , "=="
+                                                       , "~"
                                                        ]
                                    }
                                  )
@@ -74,16 +75,20 @@ factor = try (parens dsl doubleexp)
                   return (UMinus f))
       <|> try (do n <- integer dsl
                   return (Const (fromIntegral n)))
-      <|> do str <- identifier dsl
-             return (Var str)
+      <|> try (do str <- identifier dsl
+                  return (Var str))
 
 multopp :: Parser (DoubleExp -> DoubleExp -> DoubleExp)
-multopp = try (reservedOp dsl "*" >> return Times)
-      <|> (reservedOp dsl "/" >> return Div)
+multopp = do try (reservedOp dsl "*") 
+             return Times
+      <|> do try(reservedOp dsl "/") 
+             return Div
 
 addopp :: Parser (DoubleExp -> DoubleExp -> DoubleExp)
-addopp = try (reservedOp dsl "+" >> return Plus)
-      <|> (reservedOp dsl "-" >> return Minus)
+addopp = do try (reservedOp dsl "+") 
+            return Plus
+      <|> do try(reservedOp dsl "-")
+             return Minus
 
 -----------------------------------
 --- Parser de expresiones booleanas
@@ -97,12 +102,18 @@ boolexp2 = chainl1 boolexp3 (try (do reservedOp dsl "&"
                                      return And))
 
 boolexp3 :: Parser BoolExp
-boolexp3 = try (do i <- doubleexp
-                   op <- compopp
-                   j <- doubleexp
-                   return (op i j))
+boolexp3 = try (parens dsl boolexp)
+        <|>try (do reservedOp dsl "~"
+                   b <- boolexp3
+                   return (Not b))
+        <|> doublecomp
         <|> boolvalue
-        <|> parens dsl boolexp
+
+doublecomp :: Parser BoolExp
+doublecomp = try (do i <- doubleexp
+                     c <- compopp
+                     j <- doubleexp
+                     return (c i j))
 
 compopp :: Parser (DoubleExp -> DoubleExp -> BoolExp)
 compopp = try (do reservedOp dsl "==" 
@@ -119,15 +130,16 @@ boolvalue = try (do reserved dsl "true"
                      return BFalse)
 
 -----------------------------------
+--- Parser de each
+-----------------------------------
+
+
+-----------------------------------
 --- Parser de comandos
 -----------------------------------
 comm :: Parser Comm
-comm = do c <- comm2
-          cs <- many (try (do reservedOp dsl ";"
-                              c2 <- comm2
-                              return c2))
-          optional (reservedOp dsl ";")
-          return (foldl Seq c cs)
+comm = chainl1 comm2 (try (do reservedOp dsl ";"
+                              return Seq))
 
 comm2 :: Parser Comm
 comm2 = try (do reserved dsl "skip"
@@ -148,10 +160,7 @@ comm2 = try (do reserved dsl "skip"
                 return (Repeat body cond))
     <|> try (do reserved dsl "draw"
                 return Draw)
-    <|> try (do reserved dsl "each"
-                vars <- sepBy1 (identifier dsl) (do spaces; char ','; spaces)
-                reserved dsl "are"
-                t <- tipo
+    <|> try (do (vars, t) <- eachVarsTipo
                 return (Each vars t))
     <|> try (do str <- identifier dsl
                 reservedOp dsl "="
@@ -184,66 +193,61 @@ ramaIntermedia = do e <- enlace
 
 ramaHoja :: Parser Rama
 ramaHoja = try (do v1 <- identifier dsl
-                   symbol dsl ","
                    v2 <- identifier dsl
                    return (Rc v1 v2))
-            <|> do v1 <- identifier dsl
-                   v2 <- identifier dsl
-                   return (Rc v1 v2)
 
 program :: Parser Program
-program = do
-    reserved dsl "declare"
-    symbol dsl "{"
-    ds <- decllist
-    symbol dsl "}"
-    symbol dsl ";"
-    as <- many asigOrEach
-    c <- comm
-    return (Program ds (concat as) c)
+program = do reserved dsl "declare"
+             symbol dsl "{"
+             ds <- decllist
+             symbol dsl "}"
+             symbol dsl ";"
+             as <- many asigOrEach
+             c <- comm
+             return (Program ds (concat as) c)
 
 asigOrEach :: Parser [Asig]
-asigOrEach =
-    try asigSimple
-    <|> asigEach
+asigOrEach = try asigSimple
+             <|> asigEach
 
 asigSimple :: Parser [Asig]
-asigSimple = do
-    a <- asig
-    return [a]
+asigSimple = do a <- asig
+                return [a]
 
 asigEach :: Parser [Asig]
-asigEach = do
-    reserved dsl "each"
-    vars <- sepBy1 (identifier dsl) (symbol dsl ",")
-    reserved dsl "are"
-    t <- tipo
-    symbol dsl ";"
-    return (makeAsig vars t)
+asigEach = do (vars, t) <- eachVarsTipo
+              reservedOp dsl ";"
+              return (makeAsig vars t)
+
+eachVarsTipo :: Parser ([Variable], Tipo)
+eachVarsTipo = do reserved dsl "each"
+                  vars <- sepBy1 (identifier dsl) (symbol dsl ",")
+                  reserved dsl "are"
+                  t <- tipo
+                  return (vars, t)
 
 makeAsig :: [Variable] -> Tipo -> [Asig]
 makeAsig vars t = map make vars
-    where
-        make v = Asig v t
+                    where
+                        make v = Asig v t
 
 decllist :: Parser Decllist
 decllist = do ds <- many decl
               return ds
 
 decl :: Parser Decl
-decl =
-      (do reserved dsl "conector"
-          nombre <- identifier dsl
-          reservedOp dsl ";"
-          return (DeclConector nombre))
-  <|> (do reserved dsl "eslinga"
-          nombre <- identifier dsl
-          reservedOp dsl ";"
-          return (DeclEslinga nombre))
-  <|> (do reserved dsl "carga"
-          nombre <- identifier dsl
-          reservedOp dsl ";"
-          return (DeclCarga nombre))
+decl = try (do reserved dsl "conector"
+               nombre <- identifier dsl
+               reservedOp dsl ";"
+               return (DeclConector nombre))
+  <|> try (do reserved dsl "eslinga"
+              nombre <- identifier dsl
+              reservedOp dsl ";"
+              return (DeclEslinga nombre))
+  <|> try (do reserved dsl "carga"
+              nombre <- identifier dsl
+              reservedOp dsl ";"
+              return (DeclCarga nombre))
 
 asig :: Parser Asig
 asig = do nombre <- identifier dsl
@@ -280,7 +284,6 @@ tipo = try (do reserved dsl "gancho"
                return (Sintetica e))
    <|> try (do e <- doubleexp
                return (TipoExpr e))
-   <|> return TipoVacio
 
 ------------------------------------
 -- Funcion de parseo
