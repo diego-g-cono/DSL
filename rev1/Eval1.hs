@@ -46,16 +46,14 @@ isConectorType _ = False
 -- Busca el valor actual de una variable en el estado.
 lookfor :: Variable -> State -> Double
 lookfor var [] = 0
-lookfor var ((x, y):xs)
-  | var == x = y
-  | otherwise = lookfor var xs
+lookfor var ((x, y):xs) | var == x = y
+                        | otherwise = lookfor var xs
 
 -- Actualiza el valor de una variable o la agrega si no existe.
 update :: Variable -> Double -> State -> State
 update var valor [] = [(var, valor)]
-update var valor ((x, y):xs)
-  | var == x = (var, valor):xs
-  | otherwise = (x, y) : update var valor xs
+update var valor ((x, y):xs) | var == x = (var, valor):xs
+                             | otherwise = (x, y) : update var valor xs
 
 -- Ejecuta un programa validando primero su estructura y luego evaluando las asignaciones y el comando principal.
 evalProgram :: Program -> State
@@ -83,7 +81,7 @@ evalAsig st (Asig var tipo) = update var (evalTipo tipo st) st
 
 -- Valida que el programa sea consistente antes de ejecutarlo.
 validateProgram :: Program -> Either String Program
-validateProgram p@(Program decls asigs comm) =
+validateProgram (Program decls asigs comm) =
   let declNames = map declName decls
       declMap = map (\d -> (declName d, d)) decls
       duplicateNames = findDuplicates declNames
@@ -95,7 +93,7 @@ validateProgram p@(Program decls asigs comm) =
         validateAsigs declMap asigs
         validateAsigVars declNames asigs
         _ <- validateCommWithTypeMap declNames declMap typeMap comm
-        return p
+        return (Program decls asigs comm)
 
 -- Genera un mapa de tipos a partir de asignaciones ya resueltas.
 asigTypeMap :: State -> [Asig] -> TypeMap
@@ -105,23 +103,20 @@ asigTypeMap state (Asig var tipo:as) = (var, resolveTipo state tipo) : asigTypeM
 -- Revisa cada asignación para verificar que su tipo sea compatible con la declaración.
 validateAsigs :: [(String, Decl)] -> [Asig] -> Either String ()
 validateAsigs _ [] = Right ()
-validateAsigs declMap (a:as) = do
-  validateAsigType declMap a
-  validateAsigs declMap as
+validateAsigs declMap (a:as) = do validateAsigType declMap a
+                                  validateAsigs declMap as
 
 -- Verifica que todas las variables usadas en asignaciones hayan sido declaradas.
 validateAsigVars :: [String] -> [Asig] -> Either String ()
 validateAsigVars _ [] = Right ()
-validateAsigVars declNames (Asig var _:as) = do
-  validateVariable declNames var
-  validateAsigVars declNames as
+validateAsigVars declNames (Asig var _:as) = do validateVariable declNames var
+                                                validateAsigVars declNames as
 
 -- Busca nombres repetidos dentro de una lista de declaraciones.
 findDuplicates :: [String] -> [String]
 findDuplicates [] = []
-findDuplicates (x:xs)
-  | x `elem` xs = x : findDuplicates (filter (/= x) xs)
-  | otherwise = findDuplicates xs
+findDuplicates (x:xs) | x `elem` xs = x : findDuplicates (filter (/= x) xs)
+                      | otherwise = findDuplicates xs
 
 -- Obtiene el nombre de una declaración.
 declName :: Decl -> String
@@ -174,59 +169,49 @@ validateAsigType declMap (Asig var tipo) =
 
 -- Valida un comando y devuelve unit si es correcto.
 validateComm :: [String] -> [(String, Decl)] -> TypeMap -> Comm -> Either String ()
-validateComm declNames declMap typeMap comm = do
-  _ <- validateCommWithTypeMap declNames declMap typeMap comm
-  return ()
+validateComm declNames declMap typeMap comm = do _ <- validateCommWithTypeMap declNames declMap typeMap comm
+                                                 return ()
 
 -- Valida un comando y actualiza el mapa de tipos según lo que se asigne en un each.
 validateCommWithTypeMap :: [String] -> [(String, Decl)] -> TypeMap -> Comm -> Either String TypeMap
 validateCommWithTypeMap declNames declMap typeMap Skip = Right typeMap
 validateCommWithTypeMap declNames declMap typeMap Draw = Right typeMap
-validateCommWithTypeMap declNames declMap typeMap (Let var exp) = do
-  validateVariable declNames var
-  validateDoubleExp declNames exp
-  Right typeMap
-validateCommWithTypeMap declNames declMap typeMap (Each vars tipo) = do
-  validateEachVariables declNames vars
-  validateEachAsigns declMap vars tipo
-  let eachState = evalAsigs (map (\var -> Asig var tipo) vars) initState
-      resolvedTipo = resolveTipo eachState tipo
-  Right (updateEachTypeInValidation vars resolvedTipo typeMap)
-validateCommWithTypeMap declNames declMap typeMap (Seq c1 c2) = do
-  typeMap1 <- validateCommWithTypeMap declNames declMap typeMap c1
-  validateCommWithTypeMap declNames declMap typeMap1 c2
-validateCommWithTypeMap declNames declMap typeMap (Cond b c1 c2) = do
-  validateBoolExp declNames b
-  validateComm declNames declMap typeMap c1
-  validateComm declNames declMap typeMap c2
-  Right typeMap
-validateCommWithTypeMap declNames declMap typeMap (Repeat c b) = do
-  validateComm declNames declMap typeMap c
-  validateBoolExp declNames b
-  Right typeMap
-validateCommWithTypeMap declNames declMap typeMap (Connect g ramas) = do
-  validateConnect declNames declMap typeMap g ramas
-  Right typeMap
+validateCommWithTypeMap declNames declMap typeMap (Let var exp) = do validateVariable declNames var
+                                                                     validateDoubleExp declNames exp
+                                                                     Right typeMap
+validateCommWithTypeMap declNames declMap typeMap (Each vars tipo) = do validateEachVariables declNames vars
+                                                                        validateEachAsigns declMap vars tipo
+                                                                        let eachState = evalAsigs (map (\var -> Asig var tipo) vars) initState
+                                                                            resolvedTipo = resolveTipo eachState tipo
+                                                                        Right (updateEachTypeInValidation vars resolvedTipo typeMap)
+validateCommWithTypeMap declNames declMap typeMap (Seq c1 c2) = do typeMap1 <- validateCommWithTypeMap declNames declMap typeMap c1
+                                                                   validateCommWithTypeMap declNames declMap typeMap1 c2
+validateCommWithTypeMap declNames declMap typeMap (Cond b c1 c2) = do validateBoolExp declNames b
+                                                                      validateComm declNames declMap typeMap c1
+                                                                      validateComm declNames declMap typeMap c2
+                                                                      Right typeMap
+validateCommWithTypeMap declNames declMap typeMap (Repeat c b) = do validateComm declNames declMap typeMap c
+                                                                    validateBoolExp declNames b
+                                                                    Right typeMap
+validateCommWithTypeMap declNames declMap typeMap (Connect g ramas) = do validateConnect declNames declMap typeMap g ramas
+                                                                         Right typeMap
 
 -- Verifica que cada variable usada en un each esté declarada.
 validateEachVariables :: [String] -> [Variable] -> Either String ()
 validateEachVariables _ [] = Right ()
-validateEachVariables declNames (var:vars) = do
-  validateVariable declNames var
-  validateEachVariables declNames vars
+validateEachVariables declNames (var:vars) = do validateVariable declNames var
+                                                validateEachVariables declNames vars
 
 -- Valida que todas las variables del each tengan un tipo compatible con la asignación.
 validateEachAsigns :: [(String, Decl)] -> [Variable] -> Tipo -> Either String ()
 validateEachAsigns _ [] _ = Right ()
-validateEachAsigns declMap (var:vars) tipo = do
-  validateAsigType declMap (Asig var tipo)
-  validateEachAsigns declMap vars tipo
+validateEachAsigns declMap (var:vars) tipo = do validateAsigType declMap (Asig var tipo)
+                                                validateEachAsigns declMap vars tipo
 
 -- Actualiza el mapa de tipos con las variables generadas por un each durante la validación.
 updateEachTypeInValidation :: [Variable] -> Tipo -> TypeMap -> TypeMap
 updateEachTypeInValidation [] _ typeMap = typeMap
-updateEachTypeInValidation (var:vars) tipo typeMap =
-  updateEachTypeInValidation vars tipo (updateTypeMap var tipo typeMap)
+updateEachTypeInValidation (var:vars) tipo typeMap = updateEachTypeInValidation vars tipo (updateTypeMap var tipo typeMap)
 
 -- Agrega o reemplaza una variable en el mapa de tipos.
 updateTypeMap :: Variable -> Tipo -> TypeMap -> TypeMap
@@ -659,36 +644,27 @@ addUniquePosition p@(v, _) xs
 validateDoubleExp :: [String] -> DoubleExp -> Either String ()
 validateDoubleExp declNames (Var variable) = validateVariable declNames variable
 validateDoubleExp declNames (UMinus e) = validateDoubleExp declNames e
-validateDoubleExp declNames (Plus e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateDoubleExp declNames (Minus e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateDoubleExp declNames (Times e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateDoubleExp declNames (Div e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
+validateDoubleExp declNames (Plus e1 e2) = do validateDoubleExp declNames e1
+                                              validateDoubleExp declNames e2
+validateDoubleExp declNames (Minus e1 e2) = do validateDoubleExp declNames e1
+                                               validateDoubleExp declNames e2
+validateDoubleExp declNames (Times e1 e2) = do validateDoubleExp declNames e1
+                                               validateDoubleExp declNames e2
+validateDoubleExp declNames (Div e1 e2) = do validateDoubleExp declNames e1
+                                             validateDoubleExp declNames e2
 validateDoubleExp _ _ = Right ()
 
 -- Verifica que todas las variables usadas en una expresión booleana estén declaradas.
 validateBoolExp :: [String] -> BoolExp -> Either String ()
-validateBoolExp declNames (Eq e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateBoolExp declNames (Lt e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateBoolExp declNames (Gt e1 e2) = do
-  validateDoubleExp declNames e1
-  validateDoubleExp declNames e2
-validateBoolExp declNames (And b1 b2) = do
-  validateBoolExp declNames b1
-  validateBoolExp declNames b2
-validateBoolExp declNames (Or b1 b2) = do
-  validateBoolExp declNames b1
-  validateBoolExp declNames b2
+validateBoolExp declNames (Eq e1 e2) = do validateDoubleExp declNames e1
+                                          validateDoubleExp declNames e2
+validateBoolExp declNames (Lt e1 e2) = do validateDoubleExp declNames e1
+                                          validateDoubleExp declNames e2
+validateBoolExp declNames (Gt e1 e2) = do validateDoubleExp declNames e1
+                                          validateDoubleExp declNames e2
+validateBoolExp declNames (And b1 b2) = do validateBoolExp declNames b1
+                                           validateBoolExp declNames b2
+validateBoolExp declNames (Or b1 b2) = do validateBoolExp declNames b1
+                                          validateBoolExp declNames b2
 validateBoolExp declNames (Not b) = validateBoolExp declNames b
 validateBoolExp _ _ = Right ()
