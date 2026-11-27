@@ -1,0 +1,312 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% Idioma neutral; evita depender del paquete babel español en instalaciones mínimas.
+\usepackage[a4paper,margin=1.7cm]{geometry}
+\usepackage{booktabs,longtable,array,tabularx,xcolor,tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\fn}[1]{\texttt{#1}}
+\newcommand{\ej}[1]{\par\smallskip\textbf{Ejemplo:} #1}
+\title{Informe técnico de \texttt{Eval1.hs}\
+\large Conectividad gráfica y referencia de todas las funciones}
+\author{}
+\date{}
+
+\newenvironment{enumeritem}{\begin{enumerate}}{\end{enumerate}}
+\newcommand{\toprow}{\toprule}
+\newcommand{\midrow}{\midrule}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Visión general}
+\texttt{Eval1.hs} separa el sistema en tres responsabilidades:
+\begin{enumeritem}
+\item \textbf{Validación}: comprobar declaraciones, asignaciones, expresiones y estructuras \texttt{Connect}.\item \textbf{Evaluación}: calcular expresiones y ejecutar los comandos.\item \textbf{Representación gráfica}: transformar ramas en vértices, aristas y posiciones TikZ/LaTeX.
+\end{enumeritem}
+
+Los datos principales son:
+\begin{itemize}
+\item \texttt{State}: lista \texttt{[(Variable,Double)]} con valores numéricos.
+\item \texttt{TypeMap}: lista \texttt{[(Variable,Tipo)]} con tipos resueltos.
+\item \texttt{Rama}: estructura recursiva del grafo.
+\end{itemize}
+
+\section{Mapa general de conexiones}
+\begin{tikzpicture}[node distance=6mm and 10mm,
+  box/.style={draw,rounded corners,minimum height=7mm,align=center,fill=blue!5,font=\scriptsize},
+  val/.style={box,fill=green!7},
+  arrow/.style={-{Latex[length=2mm]},thick,draw=gray!70}]
+\node[box] (program) {\texttt{evalProgram}\\\texttt{validateProgram}};
+\node[box,below=of program] (assign) {Asignaciones\\\texttt{evalAsigs}\,/\,\texttt{validateAsigs}};
+\node[box,below left=12mm and 18mm of assign] (comm) {Comandos\\\texttt{validateCommWithTypeMap}\\\texttt{evalCommWithTypeMap}};
+\node[box,below right=12mm and 18mm of assign] (graph) {Conexiones / grafo\\\texttt{validateConnect}\\\texttt{renderGraphWithTypeMap}};
+\node[val,below=of comm] (exp) {Expresiones\\\texttt{evalIntExp}, \texttt{evalBoolExp}\\\texttt{resolveDoubleExp}, validadores};
+\node[box,below=of graph] (layout) {Niveles y layout\\\texttt{nodeLevelsFrom}, \texttt{treeLayout}\\\texttt{collectEdges}, \texttt{renderVertex}};
+\draw[arrow] (program)--(assign); \draw[arrow] (assign)--(comm); \draw[arrow] (assign)--(graph);
+\draw[arrow] (comm)--(exp); \draw[arrow] (graph)--(layout);
+\draw[arrow] (comm) to[bend right=18] (layout);
+\end{tikzpicture}
+
+\subsection{Flujo de ejecución}
+\begin{enumerate}
+\item \fn{evalProgram} llama a \fn{validateProgram}.
+\item \fn{validateProgram} revisa nombres, asignaciones, tipos y comandos.
+\item Si todo es válido, \fn{evalAsigs} crea el estado inicial.
+\item \fn{makeTypeMap} guarda los tipos para los comandos.
+\item \fn{evalCommWithTypeMap} ejecuta el programa comando por comando.
+\item Ante \texttt{Connect}, se genera \texttt{izaje.tex} mediante \fn{renderGraphWithTypeMap}.
+\end{enumerate}
+
+\subsection{Flujo de validación}
+\begin{tikzpicture}[node distance=7mm,
+  n/.style={draw,rounded corners,fill=orange!8,minimum height=8mm,align=center,font=\scriptsize},
+  a/.style={-{Latex[length=2mm]},thick,draw=gray!70}]
+\node[n] (vp) {\texttt{validateProgram}};
+\node[n,right=of vp] (dups) {\texttt{findDuplicates}};
+\node[n,right=of dups] (va) {\texttt{validateAsigs}};
+\node[n,right=of va] (vav) {\texttt{validateAsigVars}};
+\node[n,below=of va] (vc) {\texttt{validateCommWithTypeMap}};
+\node[n,left=of vc] (ve) {\texttt{validateBoolExp / validateDoubleExp}};
+\node[n,right=of vc] (vco) {\texttt{validateConnect}};
+\node[n,below=of vco] (vr) {\texttt{validateRamas / validateRama}};
+\node[n,right=of vr] (vl) {\texttt{validatePerchaLevelConsistency}};
+\draw[a] (vp)--(dups); \draw[a] (vp)--(va); \draw[a] (vp)--(vav); \draw[a] (vp)--(vc);
+\draw[a] (vc)--(ve); \draw[a] (vc)--(vco); \draw[a] (vco)--(vr); \draw[a] (vr)--(vl);
+\end{tikzpicture}
+
+\subsection{Flujo de evaluación y dibujo}
+\begin{tikzpicture}[node distance=7mm,
+  n/.style={draw,rounded corners,fill=green!7,minimum height=8mm,align=center,font=\scriptsize},
+  a/.style={-{Latex[length=2mm]},thick,draw=gray!70}]
+\node[n] (ec) {\texttt{evalCommWithTypeMap}};
+\node[n,right=of ec] (ea) {\texttt{evalAsigs}};
+\node[n,right=of ea] (ei) {\texttt{evalIntExp}};
+\node[n,below=of ec] (rg) {\texttt{renderGraphWithTypeMap}};
+\node[n,left=of rg] (ce) {\texttt{collectEdges}};
+\node[n,right=of rg] (tl) {\texttt{treeLayout}};
+\node[n,below=of tl] (rv) {\texttt{renderVertex}};
+\node[n,left=of rv] (re) {\texttt{renderEdge}};
+\draw[a] (ec)--(ea); \draw[a] (ea)--(ei); \draw[a] (ec)--(rg); \draw[a] (rg)--(ce);
+\draw[a] (rg)--(tl); \draw[a] (rg)--(rv); \draw[a] (rg)--(re);
+\end{tikzpicture}
+
+\section{Referencia completa de funciones}
+
+\subsection{Estado, búsqueda y tipos básicos}
+\small
+\begin{longtable}{p{.28\textwidth}p{.45\textwidth}p{.21\textwidth}}
+\toprule
+Función y conexión & Qué hace & Ejemplo \\
+\midrow\endhead
+\fn{initState} & Lista vacía inicial usada por evaluadores y validadores. & \texttt{initState = []}.\\
+\fn{lookupType} $\rightarrow$ \fn{isPerchaType}; \fn{isGanchoOrGrilleteType}; validación & Busca una variable en el \texttt{TypeMap}. Es \texttt{lookup}. & \texttt{lookupType "p1" [("p1",Percha ...)]} devuelve \texttt{Just ...}.\\
+\fn{isPerchaType} & Indica si el tipo asociado a una variable es percha. & \texttt{"p1"} con \texttt{Percha 10} devuelve \texttt{True}.\\
+\fn{isGanchoOrGrilleteType} & Indica si una variable es gancho o grillete. & Gancho devuelve \texttt{True}; Percha devuelve \texttt{False}.\\
+\fn{isEslingaType} & Clasifica cadena o sintética como eslinga. & \texttt{Cadena 5} y \texttt{Sintetica 5}: \texttt{True}.\\
+\fn{isConectorType} & Clasifica gancho, grillete o percha como conector. & \texttt{Gancho 5}: \texttt{True}; \texttt{TipoExpr 5}: \texttt{False}.\\
+\fn{lookfor} & Busca el valor de una variable en el estado; si falta devuelve cero. & \texttt{lookfor "x" [("x",3)] = 3}.\\
+\fn{update} & Reemplaza una variable o la agrega al estado si no existe. & \texttt{update "x" 8 [("x",3)] = [("x",8)]}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Asignaciones y mapa de tipos}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{evalProgram}: llama a \fn{validateProgram}, \fn{evalAsigs}, \fn{makeTypeMap} & Valida el programa y, si es correcto, evalúa asignaciones y comando principal. & Programa válido $\Rightarrow$ estado; programa inválido $\Rightarrow$ \texttt{error}.\\
+\fn{evalAsigs}: usa \fn{evalAsig} & Aplica todas las asignaciones secuencialmente sobre un estado. & \texttt{x=2}; luego \texttt{y=x+1} produce \texttt{y=3}.\\
+\fn{makeTypeMap}: usa \fn{Asig} & Construye el mapa original \texttt{(nombre,tipo)} desde asignaciones. & \texttt{[Asig "p1" (Percha ...)]} produce \texttt{[("p1",Percha ...)]}.\\
+\fn{evalAsig}: usa \fn{evalTipo}, \fn{update} & Evalúa el valor numérico de un tipo y actualiza el estado. & Una percha 5 establece \texttt{p1=5}.\\
+\fn{evalTipo}: usa \fn{evalIntExp} & Extrae/evalúa la expresión de cualquier tipo concreto. & \texttt{evalTipo (Gancho (Const 4)) s = 4}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Validación global y resolución de tipos}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{validateProgram}: deriva a \fn{findDuplicates}, \fn{validateAsigs}, \fn{validateAsigVars}, \fn{validateCommWithTypeMap} & Comprueba nombres duplicados, compatibilidad de asignaciones y validez recursiva de comandos. & Dos declaraciones \texttt{x} generan error de duplicado.\\
+\fn{asigTypeMap}: usa \fn{resolveTipo} & Obtiene un TypeMap donde las expresiones de variables fueron resueltas. & \texttt{x=3}; tipo \texttt{Percha (Var "x")} pasa a \texttt{Percha (Const 3)}.\\
+\fn{validateAsigs}: usa \fn{validateAsigType} & Recorre todas las asignaciones comprobando su tipo contra la declaración. & Carga puede asignar TipoExpr; eslinga no admite gancho.\\
+\fn{validateAsigVars}: usa \fn{validateVariable} & Verifica que cada variable de una asignación esté declarada. & \texttt{Asig "z" ...} sin declaración genera error.\\
+\fn{findDuplicates}: usa \fn{nub}/listas & Obtiene nombres repetidos de declaraciones. & \texttt{["x","y","x"] = ["x"]}.\\
+\fn{declName} & Extrae el nombre de cada clase de declaración. & \texttt{DeclCarga "peso" = "peso"}.\\
+\fn{validateVariable} & Comprueba pertenencia de un nombre a \texttt{declNames}. & \texttt{"x"} declarado $\Rightarrow$ \texttt{Right ()}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Resolución y compatibilidad de tipos}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{resolveTipo}: usa \fn{resolveDoubleExp} & Sustituye valores en el tipo completo. & \texttt{Percha (Var "k")} con \texttt{k=10} pasa a \texttt{Percha (Const 10)}.\\
+\fn{resolveDoubleExp}: usa \fn{lookfor} & Sustituye variables dentro de expresiones numéricas recursivamente. & \texttt{Plus (Var "x") (Const 2)}, con \texttt{x=3}, $\rightarrow$ \texttt{Plus (Const 3) (Const 2)}.\\
+\fn{validateAsigType}: usa \fn{DeclConector}, \fn{DeclEslinga}, \fn{DeclCarga} & Valida que el tipo asignado coincida con la categoría declarada. & \texttt{DeclEslinga "e"} admite cadena/sintética, no percha.\\
+\fn{isCargaTipo} & Reconoce el único tipo de carga: \texttt{TipoExpr}. & \texttt{TipoExpr 8}: \texttt{True}; Cadena: \texttt{False}.\\
+\fn{isPerchaTipo} & Reconoce directamente un tipo \texttt{Percha}. & \texttt{Percha 10}: \texttt{True}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Validación de comandos}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{validateComm}: usa \fn{validateCommWithTypeMap} & Versión que descarta el mapa de tipos devuelto. & Valida \texttt{Skip} devolviendo \texttt{Right ()}.\\
+\fn{validateCommWithTypeMap}: deriva según el constructor de \texttt{Comm} & Valida y propaga el TypeMap actualizado. & \texttt{Seq c1 c2} valida c1 y luego c2 con su resultado.\\
+\fn{validateEachVariables}: usa \fn{validateVariable} & Verifica cada variable del bloque \texttt{Each}. & \texttt{Each ["p1","p2"] ...} exige ambas declaraciones.\\
+\fn{validateEachAsigns}: usa \fn{validateAsigType} & Comprueba que todas las variables de \texttt{Each} admitan el tipo asignado. & Dos cargas no pueden recibir una percha si fueron declaradas carga.\\
+\fn{updateEachTypeInValidation}: usa \fn{updateTypeMap} & Actualiza el mapa con el tipo resuelto asignado a las variables del bloque. & \texttt{["p1","p2"]} con Percha pasan ambas al mapa.\\
+\fn{updateTypeMap}: usa reemplazo recursivo & Agrega o reemplaza una variable en el \texttt{TypeMap}. & \texttt{[("p1",Gancho)]} reemplaza su valor por Percha.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Validación de \texttt{Connect}, ramas y perchas}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{validateConnect}: usa \fn{validateRamas}, \fn{validatePerchaLevelConsistency} & Valida raíz, ramas y consistencia horizontal de perchas. & \texttt{Connect "g1" [ ... ]}.\\
+\fn{validatePerchaLevelConsistency}: usa \fn{nodeLevelsFrom}, \fn{validateLevelWithPercha} & Comprueba todos los niveles del árbol. & Nivel \texttt{["p1","p2"]} válido; \texttt{["p1","g1"]} inválido.\\
+\fn{validateLevelWithPercha}: usa \fn{nub}, \fn{filterPerchaNodes}, \fn{isGanchoOrGrilleteType} & En un nivel, rechaza presencia simultánea de percha y gancho/grillete. & \texttt{["p1","g1"]} produce el mensaje de mezcla.\\
+\fn{validateRama}: usa \fn{validateRamas} y tipos & Valida una rama hoja o intermedia según su constructor. & \texttt{Rc "e1" "c1"} exige eslinga e1 y carga c1.\\
+\fn{validateRamas}: recursión sobre \fn{validateRama} & Valida una lista completa de ramas. & Lista vacía devuelve \texttt{Right ()}.\\
+\fn{nodeLevelsFrom}: usa \fn{directNodes}, \fn{collectLevelChildren} & Convierte ramas en una lista de niveles verticales. & \texttt{[ramaConHijo]} $\rightarrow$ \texttt{[["p1"],["c1"]]}.\\
+\fn{directNodes}: patrón sobre \texttt{R/Rc} & Extrae los nodos directos de todas las ramas dadas. & \texttt{R ... "p1"} aporta \texttt{"p1"}; \texttt{Rc "e1" "c1"} aporta \texttt{"c1"}.\\
+\fn{collectLevelChildren}: usa \fn{childBranches} & Sigue recursivamente a los hijos para formar niveles. & Rama p1 con hijos p2/c1 devuelve los niveles de sus descendientes.\\
+\fn{childBranches}: sobre \texttt{R/Rc} & Devuelve hijos de una rama. & \texttt{R ... [r2,r3]} devuelve \texttt{[r2,r3]}.\\
+\fn{directPerchaNodes}: usa \fn{isPerchaVar} & Extrae solamente perchas directas de ramas. & Filtra \texttt{"g1"} y conserva \texttt{"p1"}.\\
+\fn{collectPerchaLevelChildren}: usa \fn{perchaChildBranches}, \fn{directPerchaNodes} & Construye niveles que contienen únicamente perchas para el dibujo. & Dos perchas hermanas forman un nivel lateral.\\
+\fn{perchaChildBranches}: sobre \texttt{R/Rc} & Obtiene ramas hijas utilizadas en la extracción de niveles de percha. & Misma semántica de hijos que \fn{childBranches}.\\
+\fn{filterPerchaNodes}: usa \fn{lookupType} & Filtra una lista conservando variables de tipo Percha. & \texttt{["p1","g1"]} $\rightarrow$ \texttt{["p1"]}.\\
+\fn{isPerchaVar}: usa \fn{lookupType} & Pregunta si una sola variable tiene tipo Percha. & \texttt{"p1"} = \texttt{True}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Niveles horizontales de percha para el dibujo}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{perchaLevelsFrom}: usa \fn{directPerchaNodes}, \fn{collectPerchaLevelChildren} & Genera los niveles horizontales especiales usados para unir perchas. & \texttt{[["p1","p2"],["p3"]]} permite aristas p1--p2 y p2--p3 solo dentro del nivel.\\
+\fn{collectSameLevelPerchaEdges}: usa \fn{perchaLevelsFrom}, \fn{filterPerchaNodes} & Añade aristas horizontales entre perchas consecutivas de un nivel. & p1 y p2 generan arista \texttt{(p1,p2,Nothing)}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Evaluación de expresiones y comandos}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{eval}: usa \fn{evalComm} & Ejecuta un comando desde estado vacío y sin mapa. & \texttt{eval (Let "x" (Const 3))} deja \texttt{x=3}.\\
+\fn{evalComm}: usa \fn{evalCommWithTypeMap} & Versión que solo devuelve el \texttt{State}. & Descarta el segundo componente del par devuelto.\\
+\fn{evalCommWithTypeMap}: deriva según \texttt{Comm} & Ejecuta \texttt{Skip}, \texttt{Let}, \texttt{Each}, \texttt{Seq}, \texttt{Cond}, \texttt{Repeat} o \texttt{Connect}. & \texttt{Seq (Let "x" ...) (Let "y" ...)} ejecuta ambos secuencialmente.\\
+\fn{evalEach}: usa \fn{evalTipo}, \fn{update} & Asigna el valor del tipo a todas las variables del bloque. & \texttt{Each ["p1","p2"] (Percha 5)} asigna ambos valores a 5.\\
+\fn{updateEachType}: usa \fn{resolveTipo}, \fn{updateTypeMap} & Actualiza el TypeMap de ejecución con las variables de \texttt{Each}. & Variables pasan a \texttt{Percha (Const 5)}.\\
+\fn{evalIntExp}: usa \fn{lookfor} & Evalúa constantes, variables y operaciones aritméticas. & \texttt{Plus (Const 2) (Const 3) = 5}.\\
+\fn{evalBoolExp}: usa \fn{evalIntExp} & Evalúa igualdad, relaciones y operadores lógicos. & \texttt{Lt (Const 2) (Const 5) = True}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Generación del grafo LaTeX/TikZ}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{renderGraph}: usa \fn{renderGraphWithTypeMap} & Genera LaTeX sin TypeMap. & \texttt{renderGraph (Connect ...)} produce documento TikZ vacío de etiquetas.\\
+\fn{renderGraphWithTypeMap}: usa \fn{collectEdges}, \fn{collectSameLevelPerchaEdges}, \fn{treeLayout}, \fn{renderVertex}, \fn{renderEdge} & Construye el documento completo de TikZ con vértices y aristas. & \texttt{Connect "g1" [Rc "e1" "c1"]} genera un grafo g1-c1.\\
+\fn{renderVertex}: usa \fn{nodeValueLabel}, \fn{formatCoord} & Genera línea(s) TikZ para un vértice y su etiqueta. & Una percha genera \texttt{\textbackslash Vertex...} y texto \texttt{10 tn}.\\
+\fn{nodeValueLabel}: usa \fn{lookupType}, \fn{formatValueInTypeMap} & Obtiene la leyenda numérica de un nodo. & Gancho 5 $\rightarrow$ \texttt{"5 tn"}.\\
+\fn{relabelEdgeLabel}: usa \fn{edgeLabel} & Convierte el identificador de eslinga de una arista en texto visible. & \texttt{Just "e1"} pasa a \texttt{Just "cad 10tn"}.\\
+\fn{edgeLabel}: usa \fn{lookupType}, \fn{formatValueInTypeMap} & Genera la etiqueta semántica de una arista. & Cadena 8 $\rightarrow$ \texttt{"cad 8tn"}.\\
+\fn{formatValueInTypeMap}: recursión sobre expresiones & Convierte una expresión numérica en texto usando el mapa de tipos. & \texttt{Plus (Const 2) (Const 3)} $\rightarrow$ \texttt{"2+3"}.\\
+\fn{formatValue}: usa \fn{formatValueInTypeMap []} & Versión sin TypeMap de formateo. & \texttt{Const 4.0} $\rightarrow$ \texttt{"4"}.\\
+\fn{formatCoord}: usa \fn{round} & Entero sin decimal; decimal en otro caso. & \texttt{4.0 $\rightarrow$ "4"}; \texttt{2.5 $\rightarrow$ "2.5"}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Aristas y recorridos del grafo}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{collectEdges}: usa \fn{collectEdgesFrom}, elimina duplicados & Reúne todas las aristas del grafo desde la raíz. & Árbol con dos hojas devuelve aristas raíz-hoja agrupadas.\\
+\fn{collectEdgesFrom}: sobre \texttt{R/Rc} & Genera aristas de una rama particular. & \texttt{Rc "e1" "c1"}: \texttt{(parent,c1,Just "e1")}.\\
+\fn{nodeVarsFromRama}: recursión & Extrae todas las variables que hay que dibujar en una rama. & \texttt{R ... "p1" [..]} incluye \texttt{"p1"} y descendientes.\\
+\fn{renderEdge}: usa formato TikZ & Convierte una arista en línea \texttt{\textbackslash draw}. & Con etiqueta: línea con \texttt{node[midway,...]}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Layout geométrico del árbol}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{treeLayout}: usa \fn{leafXByVar}, \fn{layoutChildren}, \fn{dedupePositions} & Asigna coordenadas a raíz y descendientes. & Raíz fija en \texttt{(0,3)}.\\
+\fn{leftToRightLeaves}: usa \fn{branchLeaves} & Extrae hojas en orden visual izquierda-derecha. & Dos hojas $\rightarrow$ \texttt{["c1","c2"]}.\\
+\fn{branchLeaves}: sobre \texttt{R/Rc} & Recorre una rama hasta sus hojas. & \texttt{R ... rs} concatena hojas de cada hijo.\\
+\fn{leafXByVar}: usa \fn{leftToRightLeaves}, \fn{zip} & Distribuye hojas con separación 3. & Dos hojas reciben \texttt{-1.5} y \texttt{1.5}.\\
+\fn{branchVariable}: sobre \texttt{R/Rc} & Obtiene el nodo asociado a una rama. & \texttt{R ... "p1" ...} devuelve \texttt{"p1"}.\\
+\fn{branchChildren}: sobre \texttt{R/Rc} & Devuelve hijos de una rama. & \texttt{Rc ...} devuelve lista vacía.\\
+\fn{subtreeLeafBindings}: usa búsqueda en posiciones de hojas & Une cada hoja con su coordenada dentro de una rama. & Hoja c1 en x=-3 devuelve \texttt{[("c1",-3)]}.\\
+\fn{nodeCenterX}: usa \fn{subtreeLeafBindings} & Calcula la coordenada x promedio de las hojas de un subárbol. & Hojas -3 y 0 producen centro -1.5.\\
+\fn{layoutChildren}: usa \fn{layoutBranch} & Posiciona todos los hijos de una lista de ramas. & Recorre cada rama y devuelve pares nombre/coordenada.\\
+\fn{layoutBranch}: usa \fn{nodeCenterX}, \fn{branchVariable}, \fn{branchChildren} & Posiciona una rama y todos sus descendientes. & Nodo p1 en y=2 y hijos en y=0.\\
+\fn{dedupePositions}: usa \fn{addUniquePosition} & Elimina posiciones repetidas de una misma variable. & Conserva solo una entrada para \texttt{"p1"}.\\
+\fn{addUniquePosition}: usa \texttt{foldr} & Agrega una posición si su variable aún no apareció. & p1 duplicada: no añade la segunda.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Expresiones numéricas y booleanas incompletas en la referencia}
+\begin{longtable}{p{.31\textwidth}p{.43\textwidth}p{.20\textwidth}}
+\toprow\midrow\endhead
+\fn{validateDoubleExp}: recursión por expresiones \texttt{DoubleExp} & Comprueba que las variables usadas estén declaradas. & \texttt{Plus (Var "x") (Const 1)} exige declarar x.\\
+\fn{validateBoolExp}: usa \fn{validateDoubleExp} & Valida variables en comparaciones y expresiones lógicas. & \texttt{Lt (Var "x") (Const 5)} exige declarar x.\\
+\bottomrule
+\end{longtable}
+
+\section{Diagrama detallado por módulos}
+\subsection{Módulo de estado}
+\begin{tikzpicture}[node distance=8mm and 14mm,
+ n/.style={draw,rounded corners,fill=cyan!7,minimum height=8mm,align=center,font=\small},a/.style={-{Latex[length=2mm]},thick}]
+\node[n] (l) {\texttt{lookfor}}; \node[n,right=of l] (u) {\texttt{update}};
+\node[n,right=of u] (r) {\texttt{resolveDoubleExp}}; \node[n,right=of r] (ei) {\texttt{evalIntExp}};
+\node[n,below=of r] (rt) {\texttt{resolveTipo}}; \node[n,left=of rt] (ea) {\texttt{evalAsig}};
+\node[n,left=of ea] (eas) {\texttt{evalAsigs}};
+\draw[a] (r)--(l); \draw[a] (rt)--(r); \draw[a] (ea)--(rt); \draw[a] (ea)--(ei); \draw[a] (ea)--(u); \draw[a] (eas)--(ea);
+\end{tikzpicture}
+
+\subsection{Módulo de validación}
+\begin{tikzpicture}[node distance=7mm and 9mm,
+ n/.style={draw,rounded corners,fill=orange!8,minimum height=8mm,align=center,font=\scriptsize},a/.style={-{Latex[length=2mm]},thick}]
+\node[n] (vp) {\texttt{validateProgram}};
+\node[n,below left=of vp] (vas) {\texttt{validateAsigs}};
+\node[n,left=of vas] (vd) {\texttt{findDuplicates}};
+\node[n,below right=of vp] (vc) {\texttt{validateCommWithTypeMap}};
+\node[n,below=of vas] (vat) {\texttt{validateAsigType}};
+\node[n,below=of vc] (vco) {\texttt{validateConnect}};
+\node[n,below=of vco] (vr) {\texttt{validateRamas}};
+\node[n,right=of vr] (vl) {\texttt{validatePerchaLevelConsistency}};
+\node[n,below=of vr] (vra) {\texttt{validateRama}};
+\draw[a] (vp)--(vd); \draw[a] (vp)--(vas); \draw[a] (vp)--(vc); \draw[a] (vas)--(vat);
+\draw[a] (vc)--(vco); \draw[a] (vco)--(vr); \draw[a] (vr)--(vra); \draw[a] (vco)--(vl);
+\end{tikzpicture}
+
+\subsection{Módulo gráfico}
+\begin{tikzpicture}[node distance=7mm and 12mm,
+ n/.style={draw,rounded corners,fill=green!7,minimum height=8mm,align=center,font=\scriptsize},a/.style={-{Latex[length=2mm]},thick}]
+\node[n] (rg) {\texttt{renderGraphWithTypeMap}};
+\node[n,below left=of rg] (ce) {\texttt{collectEdges}};
+\node[n,below=of ce] (cef) {\texttt{collectEdgesFrom}};
+\node[n,below right=of rg] (tl) {\texttt{treeLayout}};
+\node[n,right=of tl] (lx) {\texttt{leafXByVar}};
+\node[n,below=of tl] (lb) {\texttt{layoutChildren}};
+\node[n,below=of lb] (lbr) {\texttt{layoutBranch}};
+\node[n,left=of lbr] (rv) {\texttt{renderVertex}};
+\node[n,right=of lbr] (re) {\texttt{renderEdge}};
+\draw[a] (rg)--(ce); \draw[a] (ce)--(cef); \draw[a] (rg)--(tl); \draw[a] (tl)--(lx);
+\draw[a] (tl)--(lb); \draw[a] (lb)--(lbr); \draw[a] (rg)--(rv); \draw[a] (rg)--(re);
+\end{tikzpicture}
+
+\section{Conclusión}
+Todas las funciones se conectan alrededor de cuatro estructuras centrales:
+\begin{enumerate}
+\item \texttt{State} administra valores numéricos.
+\item \texttt{TypeMap} administra tipos y permite validar y dibujar.
+\item \texttt{Rama} representa la estructura recursiva del grafo.
+\item \texttt{Comm} determina qué comportamiento ejecutar o validar.
+\end{enumerate}
+El flujo principal es \fn{evalProgram} $\rightarrow$ \fn{validateProgram} $\rightarrow$ \fn{evalAsigs} $\rightarrow$ \fn{evalCommWithTypeMap}; cuando aparece \texttt{Connect}, se deriva hacia validación estructural y generación gráfica.
+
+\end{document}

@@ -2,14 +2,23 @@ declare{
     carga ca1;
     carga ca2;
     carga ca3;
+    carga ca4;
+    carga ca5;
+    carga ca6;
 
     conector g1;
     conector p1;
     conector p2;
     conector p3;
+    conector p4;
+    conector p5;
+    conector p6;
     conector gr1;
     conector gr2;
     conector gr3;
+    conector gr4;
+    conector gr5;
+    conector gr6;
 
     eslinga e1;
     eslinga e2;
@@ -20,6 +29,12 @@ declare{
     eslinga c4;
     eslinga c5;
     eslinga c6;
+    eslinga c7;
+    eslinga c8;
+    eslinga c9;
+    eslinga c10;
+    eslinga c11;
+    eslinga c12;
 };
 
 
@@ -35,12 +50,15 @@ e2 = sintetica(6);
 gr1 = grillete(6);
 gr2 = grillete(6);
 gr3 = grillete(6);
+gr4 = grillete(6);
+gr5 = grillete(6);
+gr6 = grillete(1);
 
-each p1,p2,p3 are percha(6);
+each p1,p2,p3,p4,p5,p6 are percha(6);
 
-each c1, c2, c3, c4, c5, c6 are cadena(6);
+each c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12 are cadena(6);
 
-connect g1(e1 p1(c1 gr1(c3 ca1)),null p2(c2 gr2(c4 ca2)),e2 p3(c5 gr3(c6 ca3)));
+connect g1(e1 p1(c1 gr1(c3 ca1)),null p2(c2 gr2(c4 ca2)),null p4 (c10 ca4),null p5(c8 gr5(c11 ca5)),null p6(c9 gr6(c12 ca6)),e2 p3(c5 gr3(c6 ca3)));
 
-draw;
+draw
 

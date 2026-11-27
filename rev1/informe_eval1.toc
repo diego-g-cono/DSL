@@ -1,0 +1,23 @@
+\contentsline {section}{\numberline {1}Visión general}{2}{section.1}%
+\contentsline {section}{\numberline {2}Mapa general de conexiones}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Flujo de ejecución}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Flujo de validación}{2}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Flujo de evaluación y dibujo}{3}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Referencia completa de funciones}{3}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Estado, búsqueda y tipos básicos}{3}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Asignaciones y mapa de tipos}{3}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Validación global y resolución de tipos}{3}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Resolución y compatibilidad de tipos}{4}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Validación de comandos}{4}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Validación de \texttt {Connect}, ramas y perchas}{5}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Niveles horizontales de percha para el dibujo}{5}{subsection.3.7}%
+\contentsline {subsection}{\numberline {3.8}Evaluación de expresiones y comandos}{5}{subsection.3.8}%
+\contentsline {subsection}{\numberline {3.9}Generación del grafo LaTeX/TikZ}{6}{subsection.3.9}%
+\contentsline {subsection}{\numberline {3.10}Aristas y recorridos del grafo}{6}{subsection.3.10}%
+\contentsline {subsection}{\numberline {3.11}Layout geométrico del árbol}{6}{subsection.3.11}%
+\contentsline {subsection}{\numberline {3.12}Expresiones numéricas y booleanas incompletas en la referencia}{7}{subsection.3.12}%
+\contentsline {section}{\numberline {4}Diagrama detallado por módulos}{7}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Módulo de estado}{7}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Módulo de validación}{8}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Módulo gráfico}{8}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Conclusión}{8}{section.5}%

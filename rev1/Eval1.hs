@@ -432,7 +432,10 @@ nodeValueLabel typeMap var =
 
 -- Reemplaza la etiqueta de una arista con el valor del tipo correspondiente.
 relabelEdgeLabel :: TypeMap -> (Variable, Variable, Maybe Variable) -> (Variable, Variable, Maybe String)
-relabelEdgeLabel typeMap (a, b, label) = (a, b, fmap (edgeLabel typeMap) label)
+relabelEdgeLabel typeMap (a, b, label) =
+  case label of
+    Nothing -> (a, b, Nothing)
+    Just var -> (a, b, Just (edgeLabel typeMap var))
 
 -- Obtiene la etiqueta legible de una conexión según su tipo.
 edgeLabel :: TypeMap -> Variable -> String
@@ -477,21 +480,25 @@ formatCoord value =
 
 -- Reúne todas las aristas del grafo raíz con sus ramas.
 collectEdges :: Variable -> [Rama] -> [(Variable, Variable, Maybe Variable)]
-collectEdges root ramas = nub (concatMap (collectEdgesFrom root) ramas)
+collectEdges raiz ramas = nub (concatMap (collectEdgesFrom raiz) ramas)
 
 -- Agrega aristas horizontales entre perchas del mismo nivel.
 collectSameLevelPerchaEdges :: TypeMap -> [Rama] -> [(Variable, Variable, Maybe Variable)]
-collectSameLevelPerchaEdges typeMap ramas =
-  concatMap (\nodes -> case filterPerchaNodes typeMap nodes of
-                        [] -> []
-                        _ -> zipWith (\a b -> (a, b, Nothing)) (filterPerchaNodes typeMap nodes) (tail (filterPerchaNodes typeMap nodes))) (perchaLevelsFrom typeMap ramas)
+collectSameLevelPerchaEdges typeMap ramas = collectPerchaLevels (perchaLevelsFrom typeMap ramas)
+
+collectPerchaLevels :: [[Variable]] -> [(Variable, Variable, Maybe Variable)]
+collectPerchaLevels [] = []
+collectPerchaLevels (nivel:niveles) = connectPerchas nivel ++ collectPerchaLevels niveles
+
+connectPerchas :: [Variable] -> [(Variable, Variable, Maybe Variable)]
+connectPerchas [] = []
+connectPerchas [_] = []
+connectPerchas (a:b:rest) = (a, b, Nothing) : connectPerchas (b:rest)
 
 -- Extrae las aristas de una rama específica.
 collectEdgesFrom :: Variable -> Rama -> [(Variable, Variable, Maybe Variable)]
-collectEdgesFrom parent (R (En e) p rs) =
-  (parent, p, Just e) : concatMap (collectEdgesFrom p) rs
-collectEdgesFrom parent (R SinEslinga p rs) =
-  concatMap (collectEdgesFrom p) rs
+collectEdgesFrom parent (R (En e) p rs) = (parent, p, Just e) : concatMap (collectEdgesFrom p) rs
+collectEdgesFrom parent (R SinEslinga p rs) = concatMap (collectEdgesFrom p) rs
 collectEdgesFrom parent (Rc a b) = [(parent, b, Just a)]
 
 -- Obtiene todos los nodos que aparecen en una rama.
@@ -613,8 +620,7 @@ nodeCenterX leafPositions rama =
 -- Posiciona los hijos de una rama en el layout del árbol.
 layoutChildren :: [(Variable, Double)] -> Double -> [Rama] -> [(Variable, (Double, Double))]
 layoutChildren _ _ [] = []
-layoutChildren leafPositions baseY ramas =
-  concatMap (layoutBranch leafPositions baseY) ramas
+layoutChildren leafPositions baseY ramas = concatMap (layoutBranch leafPositions baseY) ramas
 
 -- Calcula la posición de una rama y sus descendientes.
 layoutBranch :: [(Variable, Double)] -> Double -> Rama -> [(Variable, (Double, Double))]
@@ -631,14 +637,17 @@ renderEdge (a, b, Just label) = "    \\draw (" ++ a ++ ") -- node[midway, sloped
 
 -- Elimina posiciones duplicadas al dibujar el grafo.
 dedupePositions :: [(Variable, (Double, Double))] -> [(Variable, (Double, Double))]
-dedupePositions = foldr addUniquePosition []
+dedupePositions [] = []
+dedupePositions (p:ps) =
+  addUniquePosition p (dedupePositions ps)
 
 -- Agrega una posición solo si esa variable no apareció antes.
 addUniquePosition :: (Variable, (Double, Double)) -> [(Variable, (Double, Double))] -> [(Variable, (Double, Double))]
 addUniquePosition p [] = [p]
-addUniquePosition p@(v, _) xs
-  | any (\(x, _) -> x == v) xs = xs
-  | otherwise = p : xs
+addUniquePosition (v, pos) xs =
+  if any (\(x, _) -> x == v) xs
+    then xs
+    else (v, pos) : xs
 
 -- Verifica que todas las variables usadas en una expresión numérica estén declaradas.
 validateDoubleExp :: [String] -> DoubleExp -> Either String ()
