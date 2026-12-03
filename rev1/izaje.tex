@@ -14,56 +14,35 @@
     \GraphInit[vstyle=Normal]
     \SetGraphUnit{4}
     \Vertex[style={scale=0.7},x=0,y=3]{g1}
-    \node[font=\scriptsize, align=center] at (0,2.55) {50 tn};
-    \Vertex[style={scale=0.7},x=-7.5,y=2]{p1}
-    \node[font=\scriptsize, align=center] at (-7.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=-7.5,y=0]{gr1}
-    \node[font=\scriptsize, align=center] at (-7.5,-0.45) {6 tn};
-    \Vertex[style={scale=0.7},x=-7.5,y=-2]{ca1}
-    \node[font=\scriptsize, align=center] at (-7.5,-2.45) {6 tn};
-    \Vertex[style={scale=0.7},x=-4.5,y=2]{p2}
-    \node[font=\scriptsize, align=center] at (-4.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=-4.5,y=0]{gr2}
-    \node[font=\scriptsize, align=center] at (-4.5,-0.45) {6 tn};
-    \Vertex[style={scale=0.7},x=-4.5,y=-2]{ca2}
-    \node[font=\scriptsize, align=center] at (-4.5,-2.45) {6 tn};
-    \Vertex[style={scale=0.7},x=-1.5,y=2]{p4}
-    \node[font=\scriptsize, align=center] at (-1.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=-1.5,y=0]{ca4}
-    \Vertex[style={scale=0.7},x=1.5,y=2]{p5}
-    \node[font=\scriptsize, align=center] at (1.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=1.5,y=0]{gr5}
-    \node[font=\scriptsize, align=center] at (1.5,-0.45) {6 tn};
-    \Vertex[style={scale=0.7},x=1.5,y=-2]{ca5}
-    \Vertex[style={scale=0.7},x=4.5,y=2]{p6}
-    \node[font=\scriptsize, align=center] at (4.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=4.5,y=0]{gr6}
-    \node[font=\scriptsize, align=center] at (4.5,-0.45) {1 tn};
-    \Vertex[style={scale=0.7},x=4.5,y=-2]{ca6}
-    \Vertex[style={scale=0.7},x=7.5,y=2]{p3}
-    \node[font=\scriptsize, align=center] at (7.5,1.55) {6 tn};
-    \Vertex[style={scale=0.7},x=7.5,y=0]{gr3}
-    \node[font=\scriptsize, align=center] at (7.5,-0.45) {6 tn};
-    \Vertex[style={scale=0.7},x=7.5,y=-2]{ca3}
-    \node[font=\scriptsize, align=center] at (7.5,-2.45) {6 tn};
+    \node[font=\scriptsize, align=center] at (0,2.55) {18 tn};
+    \Vertex[style={scale=0.7},x=-3,y=2]{p1}
+    \node[font=\scriptsize, align=center] at (-3,1.55) {6 tn};
+    \Vertex[style={scale=0.7},x=-3,y=0]{gr1}
+    \node[font=\scriptsize, align=center] at (-3,-0.45) {6 tn};
+    \Vertex[style={scale=0.7},x=-3,y=-2]{ca1}
+    \node[font=\scriptsize, align=center] at (-3,-2.45) {6 tn};
+    \Vertex[style={scale=0.7},x=0,y=2]{p2}
+    \node[font=\scriptsize, align=center] at (0,1.55) {6 tn};
+    \Vertex[style={scale=0.7},x=0,y=0]{gr2}
+    \node[font=\scriptsize, align=center] at (0,-0.45) {6 tn};
+    \Vertex[style={scale=0.7},x=0,y=-2]{ca2}
+    \node[font=\scriptsize, align=center] at (0,-2.45) {6 tn};
+    \Vertex[style={scale=0.7},x=3,y=2]{p3}
+    \node[font=\scriptsize, align=center] at (3,1.55) {6 tn};
+    \Vertex[style={scale=0.7},x=3,y=0]{gr3}
+    \node[font=\scriptsize, align=center] at (3,-0.45) {6 tn};
+    \Vertex[style={scale=0.7},x=3,y=-2]{ca3}
+    \node[font=\scriptsize, align=center] at (3,-2.45) {6 tn};
     \draw (g1) -- node[midway, sloped, above, font=\scriptsize]{sint 6tn} (p1);
     \draw (p1) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (gr1);
     \draw (gr1) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca1);
     \draw (p2) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (gr2);
     \draw (gr2) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca2);
-    \draw (p4) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca4);
-    \draw (p5) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (gr5);
-    \draw (gr5) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca5);
-    \draw (p6) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (gr6);
-    \draw (gr6) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca6);
     \draw (g1) -- node[midway, sloped, above, font=\scriptsize]{sint 6tn} (p3);
     \draw (p3) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (gr3);
     \draw (gr3) -- node[midway, sloped, above, font=\scriptsize]{cad 6tn} (ca3);
     \draw (p1) -- (p2);
-    \draw (p2) -- (p4);
-    \draw (p4) -- (p5);
-    \draw (p5) -- (p6);
-    \draw (p6) -- (p3);
+    \draw (p2) -- (p3);
 \end{tikzpicture}
 
 \end{document}

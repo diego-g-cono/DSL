@@ -222,31 +222,86 @@ updateTypeMap var tipo ((x, y):xs)
 
 -- Valida un comando Connect y sus ramas para asegurar la estructura correcta.
 validateConnect :: [String] -> [(String, Decl)] -> TypeMap -> Variable -> [Rama] -> Either String ()
-validateConnect declNames declMap typeMap g ramas = do validateVariable declNames g
-                                                       validateRamas declMap declNames typeMap ramas
-                                                       validatePerchaLevelConsistency typeMap ramas
+validateConnect declNames declMap typeMap g ramas = do
+  validateVariable declNames g
+  validateRamas declMap declNames typeMap ramas
+  validatePerchaLevelConsistency typeMap ramas
+  validateResistanceSupport typeMap g ramas
 
--- Revisa que no haya un nivel mezclado entre perchas y otros conectores.
-validatePerchaLevelConsistency :: TypeMap -> [Rama] -> Either String ()
-validatePerchaLevelConsistency typeMap ramas = checkLevels (nodeLevelsFrom ramas)
-                                                where
-                                                  checkLevels [] = Right ()
-                                                  checkLevels (level:levels) =
-                                                    if null level
-                                                      then checkLevels levels
-                                                      else do
-                                                        validateLevelWithPercha typeMap level
-                                                        checkLevels levels
+-- Comprueba recursivamente las resistencias de la raíz, los conectores y las eslingas.
+validateResistanceSupport :: TypeMap -> Variable -> [Rama] -> Either String ()
+validateResistanceSupport typeMap root ramas = do
+  let load = sumRamasLoad typeMap ramas
+  validateNodeResistance typeMap root load
+  validateRamasResistance typeMap ramas
 
--- Comprueba si en un nivel específico conviven perchas con conectores incompatibles.
-validateLevelWithPercha :: TypeMap -> [Variable] -> Either String ()
-validateLevelWithPercha typeMap vars =
-  let uniqVars = nub vars
-      perchaNodes = filterPerchaNodes typeMap uniqVars
-      mixedConnectorNodes = filter (\v -> isGanchoOrGrilleteType v typeMap) uniqVars
-  in if not (null perchaNodes) && not (null mixedConnectorNodes)
-       then Left "En un nivel donde hay conectores de tipo percha, no puede haber conectores de otro tipo."
-       else Right ()
+validateRamasResistance :: TypeMap -> [Rama] -> Either String ()
+validateRamasResistance typeMap [] = Right ()
+validateRamasResistance typeMap (rama:rest) = do
+  validateRamaResistance typeMap rama
+  validateRamasResistance typeMap rest
+
+validateRamaResistance :: TypeMap -> Rama -> Either String ()
+validateRamaResistance typeMap (Rc eslinga carga) = do
+  validateNodeResistance typeMap eslinga (loadOfNode typeMap carga)
+  validateRamasResistance typeMap []
+validateRamaResistance typeMap (R enlace conector ramas) = do
+  let load = sumRamasLoad typeMap ramas
+  case enlace of
+    En eslinga -> do
+      validateNodeResistance typeMap eslinga load
+      validateNodeResistance typeMap conector load
+    SinEslinga -> validateNodeResistance typeMap conector load
+  validateRamasResistance typeMap ramas
+
+-- Suma las cargas TipoExpr que aparecen en las hojas descendentes de una rama.
+sumRamasLoad :: TypeMap -> [Rama] -> Double
+sumRamasLoad typeMap ramas = sum (map (ramaLoad typeMap) ramas)
+
+ramaLoad :: TypeMap -> Rama -> Double
+ramaLoad typeMap (Rc _ carga) = loadOfNode typeMap carga
+ramaLoad typeMap (R _ _ ramas) = sumRamasLoad typeMap ramas
+
+loadOfNode :: TypeMap -> Variable -> Double
+loadOfNode typeMap var =
+  case lookupType var typeMap of
+    Just (TipoExpr exp) -> evalResistanceExp typeMap exp
+    _ -> 0
+
+-- Extrae la resistencia de un tipo y evalúa expresiones que puedan referirse a variables.
+nodeResistance :: TypeMap -> Variable -> Maybe Double
+nodeResistance typeMap var =
+  case lookupType var typeMap of
+    Just (Gancho exp) -> Just (evalResistanceExp typeMap exp)
+    Just (Grillete exp) -> Just (evalResistanceExp typeMap exp)
+    Just (Percha exp) -> Just (evalResistanceExp typeMap exp)
+    Just (Cadena exp) -> Just (evalResistanceExp typeMap exp)
+    Just (Sintetica exp) -> Just (evalResistanceExp typeMap exp)
+    Just (TipoExpr exp) -> Just (evalResistanceExp typeMap exp)
+    _ -> Nothing
+
+validateNodeResistance :: TypeMap -> Variable -> Double -> Either String ()
+validateNodeResistance typeMap var required =
+  case nodeResistance typeMap var of
+    Just resistance ->
+      if resistance + 1e-9 >= required
+        then Right ()
+        else Left ("El nodo '" ++ var ++ "' tiene resistencia insuficiente: requiere " ++
+                   formatCoord required ++ " tn y tiene resistencia " ++
+                   formatCoord resistance ++ " tn.")
+    Nothing -> Right ()
+
+evalResistanceExp :: TypeMap -> DoubleExp -> Double
+evalResistanceExp typeMap (Const value) = value
+evalResistanceExp typeMap (Var var) =
+  case nodeResistance typeMap var of
+    Just value -> value
+    Nothing -> 0
+evalResistanceExp typeMap (UMinus exp) = -(evalResistanceExp typeMap exp)
+evalResistanceExp typeMap (Plus e1 e2) = evalResistanceExp typeMap e1 + evalResistanceExp typeMap e2
+evalResistanceExp typeMap (Minus e1 e2) = evalResistanceExp typeMap e1 - evalResistanceExp typeMap e2
+evalResistanceExp typeMap (Times e1 e2) = evalResistanceExp typeMap e1 * evalResistanceExp typeMap e2
+evalResistanceExp typeMap (Div e1 e2) = evalResistanceExp typeMap e1 / evalResistanceExp typeMap e2
 
 -- Valida una rama individual de la estructura del grafo.
 validateRama :: [(String, Decl)] -> [String] -> TypeMap -> Rama -> Either String ()
@@ -677,3 +732,24 @@ validateBoolExp declNames (Or b1 b2) = do validateBoolExp declNames b1
                                           validateBoolExp declNames b2
 validateBoolExp declNames (Not b) = validateBoolExp declNames b
 validateBoolExp _ _ = Right ()
+
+-- Comprueba que no haya mezclas incompatibles de perchas y otros conectores por nivel.
+validatePerchaLevelConsistency :: TypeMap -> [Rama] -> Either String ()
+validatePerchaLevelConsistency typeMap ramas = checkLevels (nodeLevelsFrom ramas)
+  where
+    checkLevels [] = Right ()
+    checkLevels (level:levels) =
+      if null level
+        then checkLevels levels
+        else do
+          validateLevelWithPercha typeMap level
+          checkLevels levels
+
+validateLevelWithPercha :: TypeMap -> [Variable] -> Either String ()
+validateLevelWithPercha typeMap vars =
+  let uniqVars = nub vars
+      perchaNodes = filterPerchaNodes typeMap uniqVars
+      mixedConnectorNodes = filter (\v -> isGanchoOrGrilleteType v typeMap) uniqVars
+  in if not (null perchaNodes) && not (null mixedConnectorNodes)
+       then Left "En un nivel donde hay conectores de tipo percha, no puede haber conectores de otro tipo."
+       else Right ()

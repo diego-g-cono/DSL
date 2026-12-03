@@ -138,8 +138,14 @@ boolvalue = try (do reserved dsl "true"
 --- Parser de comandos
 -----------------------------------
 comm :: Parser Comm
-comm = chainl1 comm2 (try (do reservedOp dsl ";"
-                              return Seq))
+comm = do
+  cs <- sepEndBy1 comm2 (try (reservedOp dsl ";"))
+  return (makeSeq cs)
+
+makeSeq :: [Comm] -> Comm
+makeSeq [] = Skip
+makeSeq [c] = c
+makeSeq (c:cs) = Seq c (makeSeq cs)
 
 comm2 :: Parser Comm
 comm2 = try (do reserved dsl "skip"

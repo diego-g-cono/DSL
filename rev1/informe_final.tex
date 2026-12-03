@@ -1,0 +1,854 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{amsmath,amssymb}
+\usepackage{mathpartir}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\setlength{\headheight}{14pt}\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{PROGRAMACIÓN PROFESIONAL -- TRABAJO FINAL}
+\fancyfoot[L]{CONO DIEGO}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\lstdefinestyle{dsl}{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=single,
+  showstringspaces=false
+}
+\newcommand{\gram}[1]{\[\begin{array}{rcl}#1\end{array}\]}
+\newcommand{\sem}[1]{\textsc{#1}}
+\newcommand{\eval}[2]{\langle #1,#2\rangle}
+\newcommand{\evalcmd}[3]{\langle #1,#2,#3\rangle}
+\newcommand{\state}[2]{\langle #1,#2\rangle}
+\newcommand{\result}[2]{\langle #1,#2\rangle}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large ANALISTA UNIVERSITARIO EN SISTEMAS\par}
+\vspace{1cm}
+{\large Programación Profesional\par}
+\vspace{2cm}
+{\LARGE\bfseries TRABAJO FINAL: Lenguaje de Dominio Específico\par}
+\vfill
+{\large Alumno: CONO, Diego\par}
+\vspace{1cm}
+\end{titlepage}
+
+\section{Introducción}
+Se propone definir un Lenguaje de Dominio Específico (DSL) orientado a la descripción de configuraciones de izaje. El objetivo del lenguaje es permitir modelar los distintos componentes que intervienen en una maniobra de izaje (ganchos, grilletes, perchas, cargas y eslingas), establecer las conexiones entre ellos y generar automáticamente un diagrama del sistema utilizando la librería \texttt{tkz-graph} de LaTeX.
+
+La propuesta consiste en definir nuevos tipos de datos, comandos y operadores específicos del dominio.
+
+Se definen los siguientes tipos del lenguaje:
+\[
+\begin{array}{rcl}
+\textit{tipo} & ::= & \textit{conector}\\
+&\mid& \textit{eslinga}\\
+&\mid& \textit{carga}
+\end{array}
+\]
+Los tipos \texttt{conector} y \texttt{eslinga} representan los elementos propios de una configuración de izaje, mientras que \texttt{carga} es el peso a izar.
+
+Se definen expresiones específicas del dominio:
+\[
+\begin{array}{rcl}
+\textit{conector} & ::= & \texttt{gancho(double)}\\
+&\mid& \texttt{grillete(double)}\\
+&\mid& \texttt{percha(double)}\\[2pt]
+\textit{eslinga} & ::= & \texttt{sintetica(double)}\\
+&\mid& \texttt{cadena(double)}\\[2pt]
+\textit{carga} & ::= & \textit{double}
+\end{array}
+\]
+Cada expresión crea un valor de un tipo específico asociado a una capacidad de carga.
+
+Se definen los comandos:
+\[
+\begin{array}{rcl}
+\textit{comm} & ::= & \texttt{'declare' '\{'}\ \textit{decllist}\ \texttt{'\}'}\\
+&\mid& \texttt{'connect'}\ \textit{conector}\ \texttt{'('}\ \textit{ramalist}\ \texttt{')'}\\
+&\mid& \texttt{'each'}\ \textit{varlist}\ \texttt{'are'}\ \textit{tipo}\\
+&\mid& \texttt{'draw'}
+\end{array}
+\]
+\begin{itemize}
+\item \texttt{declare} permite declarar las variables del programa.
+\item \texttt{connect} establece las conexiones entre los distintos componentes de la configuración de izaje.
+\item \texttt{each are} simplifica la declaración de variables para los tipos específicos.
+\item \texttt{draw} genera automáticamente un archivo \texttt{.tex} utilizando la librería \texttt{tkz-graph}, donde cada componente declarado constituye un nodo del grafo y cada eslinga constituye una arista etiquetada con su tipo y capacidad.
+\end{itemize}
+
+La gramática de las ramas es:
+\[
+\begin{array}{rcl}
+\textit{rama} & ::= & \textit{enlace}\ \textit{conector}\ \texttt{(}\ \textit{ramalist}\ \texttt{)}\\
+&\mid& \textit{conector}\ \textit{carga}\\
+\textit{enlace} & ::= & \textit{variable de tipo eslinga}\\
+&\mid& \textit{sinEslinga}
+\end{array}
+\]
+Las conexiones se dan como si fuera un árbol, cada nivel del árbol está dado por la anidación de paréntesis. Las hojas son siempre cargas.
+
+Por ejemplo:
+\begin{lstlisting}[style=dsl]
+connect g1(e1 p1
+                (c1 gr1
+                       (c3 p4(c7 ca1), 
+                        null p6(c10 ca5),
+                        c8 p5(c9 ca4)
+                       )
+                ),
+           null p2
+                (c2 gr2(c4 ca2)),
+           e2 p3
+                (c5 gr3(c6 ca3))
+          );
+\end{lstlisting}
+Indica que el gancho \texttt{g1} se conecta mediante las eslingas \texttt{e1} y \texttt{e2} a las perchas, las cuales se conectan mediante las cadenas \texttt{c1}, \texttt{c2} y \texttt{c5} a los grilletes \texttt{gr1}, \texttt{gr2} y \texttt{gr3}. Del grillete \texttt{gr1} sale otra percha y de los demás grilletes salen cadenas. Finalmente se aplican las cargas \texttt{ca1}, \texttt{ca2}, \texttt{ca3}, \texttt{ca4} y \texttt{ca5}.
+
+Durante la generación del grafo, los elementos de tipo conector y carga se representan como nodos, mientras que los elementos de tipo eslinga se representan como aristas etiquetadas. De esta manera, la estructura del grafo refleja directamente la configuración física de la maniobra de izaje.
+
+\section{Sintaxis concreta}
+\subsection{Programa}
+\[
+\begin{array}{rcl}
+\langle program\rangle & ::= & \texttt{'declare'}\ \texttt{'\{'}\ \langle decllist\rangle\ \texttt{'\}'}\ \texttt{;}\\
+&& \langle asig\rangle\ \texttt{;}\ \langle comm\rangle
+\end{array}
+\]
+
+\subsection{Declaraciones}
+\[
+\begin{array}{rcl}
+\langle decllist\rangle & ::= & \langle decl\rangle\ \texttt{;}\ \langle decllist\rangle\\
+&\mid& \varepsilon\\[2pt]
+\langle decl\rangle & ::= & \texttt{'conector'}\ \langle id\rangle\\
+&\mid& \texttt{'eslinga'}\ \langle id\rangle\\
+&\mid& \texttt{'carga'}\ \langle id\rangle\\[2pt]
+\langle asig\rangle & ::= & \langle id\rangle\ \texttt{=}\ \langle tipo\rangle\ \texttt{;}\ \langle asig\rangle\\
+&\mid& \varepsilon
+\end{array}
+\]
+
+\subsection{Tipos}
+\[
+\begin{array}{rcl}
+\langle tipo\rangle & ::= & \texttt{'gancho'}\ \texttt{(}\ \langle expr\rangle\ \texttt{)}\\
+&\mid& \texttt{'grillete'}\ \texttt{(}\ \langle expr\rangle\ \texttt{)}\\
+&\mid& \texttt{'percha'}\ \texttt{(}\ \langle expr\rangle\ \texttt{)}\\
+&\mid& \texttt{'cadena'}\ \texttt{(}\ \langle expr\rangle\ \texttt{)}\\
+&\mid& \texttt{'sintetica'}\ \texttt{(}\ \langle expr\rangle\ \texttt{)}\\
+&\mid& \langle expr\rangle
+\end{array}
+\]
+
+\subsection{Expresiones aritméticas}
+\[
+\begin{array}{rcl}
+\langle expr\rangle & ::= & \langle term\rangle\ \langle expr'\rangle\\
+\langle expr'\rangle & ::= & \texttt{+}\ \langle term\rangle\ \langle expr'\rangle\\
+&\mid& \texttt{-}\ \langle term\rangle\ \langle expr'\rangle\\
+&\mid& \varepsilon\\
+\langle term\rangle & ::= & \langle factor\rangle\ \langle term'\rangle\\
+\langle term'\rangle & ::= & \texttt{*}\ \langle factor\rangle\ \langle term'\rangle\\
+&\mid& \texttt{/}\ \langle factor\rangle\ \langle term'\rangle\\
+&\mid& \varepsilon\\
+\langle factor\rangle & ::= & \langle double\rangle\\
+&\mid& \langle id\rangle\\
+&\mid& \texttt{-}\ \langle factor\rangle\\
+&\mid& \texttt{(}\ \langle expr\rangle\ \texttt{)}
+\end{array}
+\]
+
+\subsection{Comandos}
+\[
+\begin{array}{rcl}
+\langle comm\rangle & ::= & \langle connect\rangle\\
+&\mid& \langle dibujar\rangle\\
+&\mid& \texttt{'skip'}\\
+&\mid& \langle id\rangle\ \texttt{=}\ \langle expr\rangle\ \texttt{;}\\
+&\mid& \langle each\rangle\\
+&\mid& \langle comm\rangle\ \texttt{;}\ \langle comm\rangle\\
+&\mid& \texttt{'if'}\ \langle boolexp\rangle\ \texttt{'then'}\ \langle comm\rangle\ \texttt{'else'}\ \langle comm\rangle\ \texttt{'end'}\\
+&\mid& \texttt{'repeat'}\ \langle comm\rangle\ \texttt{'until'}\ \langle boolexp\rangle\ \texttt{'end'}
+\end{array}
+\]
+
+\subsection{Comando Connect}
+\[
+\begin{array}{rcl}
+\langle comm\rangle & ::= & \texttt{'connect'}\ \langle nodo\rangle\ \texttt{(}\ \langle ramalist\rangle\ \texttt{)}\\
+\langle rama\rangle & ::= & \langle enlace\rangle\ \langle nodo\rangle\ \texttt{(}\ \langle ramalist\rangle\ \texttt{)}\\
+&\mid& \langle nodo\rangle\ \langle carga\rangle\\
+\langle ramalist\rangle & ::= & \texttt{(}\ \langle ramas\rangle\ \texttt{)}\\
+\langle ramas\rangle & ::= & \langle rama\rangle\\
+&\mid& \langle rama\rangle\ \texttt{(}\ \langle ramas\rangle\ \texttt{)}\\
+\langle nodo\rangle & ::= & \langle id\rangle\\
+\langle enlace\rangle & ::= & \langle eslinga\rangle\\
+&\mid& \texttt{'null'}\\
+\langle eslinga\rangle & ::= & \langle id\rangle\\
+\langle carga\rangle & ::= & \langle id\rangle
+\end{array}
+\]
+
+\subsection{Comando Each}
+\[
+\begin{array}{rcl}
+\langle each\rangle & ::= & \texttt{'each'}\ \langle idlist\rangle\ \texttt{'are'}\ \langle tipo\rangle\ \texttt{;}\\
+\langle idlist\rangle & ::= & \langle id\rangle\\
+&\mid& \langle id\rangle\ \texttt{,}\ \langle idlist\rangle
+\end{array}
+\]
+
+\subsection{Expresiones booleanas}
+\[
+\begin{array}{rcl}
+\langle boolexp\rangle & ::= & \texttt{'true'}\\
+&\mid& \texttt{'false'}\\
+&\mid& \langle expr\rangle\ \texttt{==}\ \langle expr\rangle\\
+&\mid& \langle expr\rangle\ \texttt{\textless}\ \langle expr\rangle\\
+&\mid& \langle expr\rangle\ \texttt{\textgreater}\ \langle expr\rangle\\
+&\mid& \langle boolexp\rangle\ \texttt{\&\&}\ \langle boolexp\rangle\\
+&\mid& \langle boolexp\rangle\ \texttt{||}\ \langle boolexp\rangle\\
+&\mid& \texttt{\textasciitilde}\ \langle boolexp\rangle\\
+&\mid& \texttt{(}\ \langle boolexp\rangle\ \texttt{)}
+\end{array}
+\]
+
+\subsection{Comando Draw}
+\[
+\langle dibujar\rangle ::= \texttt{'draw'}
+\]
+
+\subsection{Identificadores y constantes}
+\[
+\begin{array}{rcl}
+\langle id\rangle & ::= & \text{identificador válido}\\
+\langle double\rangle & ::= & \text{constante numérica}
+\end{array}
+\]
+
+\section{Sintaxis abstracta}
+\subsection{Programa}
+\[
+\langle program\rangle ::= program(\langle decllist\rangle,\langle asiglist\rangle,\langle comm\rangle)
+\]
+
+\subsection{Declaraciones}
+\[
+\begin{array}{rcl}
+\langle decllist\rangle & ::= & \langle decl\rangle\ \langle decllist\rangle\\
+&\mid& \varepsilon\\
+\langle decl\rangle & ::= & DeclConector(\langle id\rangle)\\
+&\mid& DeclEslinga(\langle id\rangle)\\
+&\mid& DeclCarga(\langle id\rangle)\\
+\langle asiglist\rangle & ::= & Asig(\langle id\rangle,\langle tipo\rangle)\ \langle asiglist\rangle\\
+&\mid& \varepsilon
+\end{array}
+\]
+
+\subsection{Tipos}
+\[
+\begin{array}{rcl}
+\langle tipo\rangle & ::= & Gancho(\langle expr\rangle)\\
+&\mid& Grillete(\langle expr\rangle)\\
+&\mid& Percha(\langle expr\rangle)\\
+&\mid& Cadena(\langle expr\rangle)\\
+&\mid& Sintetica(\langle expr\rangle)\\
+&\mid& TipoExpr(\langle expr\rangle)
+\end{array}
+\]
+
+\subsection{Expresiones aritméticas}
+\[
+\begin{array}{rcl}
+\langle expr\rangle & ::= & Const(\langle double\rangle)\\
+&\mid& Var(\langle id\rangle)\\
+&\mid& UMinus(\langle expr\rangle)\\
+&\mid& Plus(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& Minus(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& Times(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& Div(\langle expr\rangle,\langle expr\rangle)
+\end{array}
+\]
+
+\subsection{Comandos}
+\[
+\begin{array}{rcl}
+\langle comm\rangle & ::= & Connect(\langle nodo\rangle,\langle ramalist\rangle)\\
+&\mid& Draw\\
+&\mid& Skip\\
+&\mid& Let(\langle id\rangle,\langle expr\rangle)\\
+&\mid& Each(\langle idlist\rangle,\langle tipo\rangle)\\
+&\mid& Seq(\langle comm\rangle,\langle comm\rangle)\\
+&\mid& Cond(\langle boolexp\rangle,\langle comm\rangle,\langle comm\rangle)\\
+&\mid& Repeat(\langle comm\rangle,\langle boolexp\rangle)
+\end{array}
+\]
+
+\subsection{Comando Connect}
+\[
+\begin{array}{rcl}
+\langle ramalist\rangle & ::= & [\langle rama\rangle]\\
+\langle rama\rangle & ::= & R(\langle enlace\rangle,\langle nodo\rangle,\langle ramalist\rangle)\\
+&\mid& Rc(\langle eslinga\rangle,\langle carga\rangle)\\
+\langle nodo\rangle & ::= & \langle id\rangle\\
+\langle enlace\rangle & ::= & En(\langle eslinga\rangle)\\
+&\mid& SinEslinga\\
+\langle eslinga\rangle & ::= & \langle id\rangle\\
+\langle carga\rangle & ::= & \langle id\rangle
+\end{array}
+\]
+
+\subsection{Comando Each}
+\[
+\begin{array}{rcl}
+\langle each\rangle & ::= & Each(\langle idlist\rangle,\langle tipo\rangle)\\
+\langle idlist\rangle & ::= & [\langle id\rangle]
+\end{array}
+\]
+
+\subsection{Expresiones booleanas}
+\[
+\begin{array}{rcl}
+\langle boolexp\rangle & ::= & BTrue\\
+&\mid& BFalse\\
+&\mid& Eq(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& Lt(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& Gt(\langle expr\rangle,\langle expr\rangle)\\
+&\mid& And(\langle boolexp\rangle,\langle boolexp\rangle)\\
+&\mid& Or(\langle boolexp\rangle,\langle boolexp\rangle)\\
+&\mid& Not(\langle boolexp\rangle)
+\end{array}
+\]
+
+\subsection{Comando Draw}
+\[
+\langle dibujar\rangle ::= Draw
+\]
+
+\subsection{Identificadores y constantes}
+\[
+\begin{array}{rcl}
+\langle id\rangle & ::= & \text{identificador}\\
+\langle double\rangle & ::= & \text{constante numérica}
+\end{array}
+\]
+
+\section{Reglas semánticas}
+\textbf{Notación:}
+\begin{itemize}
+\item $\sigma$: estado que asigna valores numéricos a variables.
+\item $\Gamma$: mapa de tipos.
+\item $\Downarrow$: relación de evaluación Big-Step.
+\end{itemize}
+
+\subsection{Expresiones aritméticas}
+\begin{mathpar}
+\inferrule*[right=\textsc{Const}]
+{}{ \langle c,\sigma\rangle\Downarrow c}
+\and
+\inferrule*[right=\textsc{Var}]
+{\sigma(x)=n}
+{\langle x,\sigma\rangle\Downarrow n}
+\and
+\inferrule*[right=\textsc{Var-Undefined}]
+{x\notin\operatorname{dom}(\sigma)}
+{\langle x,\sigma\rangle\Downarrow 0}
+\and
+\inferrule*[right=\textsc{UMinus}]
+{\langle e,\sigma\rangle\Downarrow n}
+{\langle -e,\sigma\rangle\Downarrow -n}
+\and
+\inferrule*[right=\textsc{Plus}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2}
+{\langle e_1+e_2,\sigma\rangle\Downarrow n_1+n_2}
+\and
+\inferrule*[right=\textsc{Minus}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2}
+{\langle e_1-e_2,\sigma\rangle\Downarrow n_1-n_2}
+\and
+\inferrule*[right=\textsc{Times}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2}
+{\langle e_1\times e_2,\sigma\rangle\Downarrow n_1\times n_2}
+\and
+\inferrule*[right=\textsc{Div}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2}
+{\langle e_1/e_2,\sigma\rangle\Downarrow n_1/n_2}
+\end{mathpar}
+
+\subsection{Expresiones booleanas}
+\begin{mathpar}
+\inferrule*[right=\textsc{True}]
+{}
+{\langle true,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{False}]
+{}
+{\langle false,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Eq-True}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1=n_2}
+{\langle e_1=e_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{Eq-False}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1\ne n_2}
+{\langle e_1=e_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Lt-True}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1<n_2}
+{\langle e_1<e_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{Lt-False}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1\ge n_2}
+{\langle e_1<e_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Gt-True}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1>n_2}
+{\langle e_1>e_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{Gt-False}]
+{\langle e_1,\sigma\rangle\Downarrow n_1 \quad \langle e_2,\sigma\rangle\Downarrow n_2 \quad n_1\le n_2}
+{\langle e_1>e_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{And-False}]
+{\langle b_1,\sigma\rangle\Downarrow false}
+{\langle b_1\land b_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{And-True}]
+{\langle b_1,\sigma\rangle\Downarrow true \quad \langle b_2,\sigma\rangle\Downarrow true}
+{\langle b_1\land b_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{And-True-False}]
+{\langle b_1,\sigma\rangle\Downarrow true \quad \langle b_2,\sigma\rangle\Downarrow false}
+{\langle b_1\land b_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Or-True}]
+{\langle b_1,\sigma\rangle\Downarrow true}
+{\langle b_1\lor b_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{Or-False-True}]
+{\langle b_1,\sigma\rangle\Downarrow false \quad \langle b_2,\sigma\rangle\Downarrow true}
+{\langle b_1\lor b_2,\sigma\rangle\Downarrow true}
+\and
+\inferrule*[right=\textsc{Or-False}]
+{\langle b_1,\sigma\rangle\Downarrow false \quad \langle b_2,\sigma\rangle\Downarrow false}
+{\langle b_1\lor b_2,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Not-True}]
+{\langle b,\sigma\rangle\Downarrow true}
+{\langle \neg b,\sigma\rangle\Downarrow false}
+\and
+\inferrule*[right=\textsc{Not-False}]
+{\langle b,\sigma\rangle\Downarrow false}
+{\langle \neg b,\sigma\rangle\Downarrow true}
+\end{mathpar}
+
+\subsection{Comandos}
+\begin{mathpar}
+\inferrule*[right=\textsc{Skip}]
+{}
+{\langle skip,\sigma,\Gamma\rangle\Downarrow\langle\sigma,\Gamma\rangle}
+\and
+\inferrule*[right=\textsc{Draw}]
+{}
+{\langle draw,\sigma,\Gamma\rangle\Downarrow\langle\sigma,\Gamma\rangle}
+\and
+\inferrule*[right=\textsc{Let}]
+{\langle e,\sigma\rangle\Downarrow n}
+{\langle x:=e,\sigma,\Gamma\rangle\Downarrow\langle\sigma[x\mapsto n],\Gamma\rangle}
+\and
+\inferrule*[right=\textsc{Seq}]
+{\langle c_1,\sigma,\Gamma\rangle\Downarrow\langle\sigma_1,\Gamma_1\rangle \quad
+ \langle c_2,\sigma_1,\Gamma_1\rangle\Downarrow\langle\sigma_2,\Gamma_2\rangle}
+{\langle c_1;c_2,\sigma,\Gamma\rangle\Downarrow\langle\sigma_2,\Gamma_2\rangle}
+\and
+\inferrule*[right=\textsc{If-True}]
+{\langle b,\sigma\rangle\Downarrow true \quad \langle c_1,\sigma,\Gamma\rangle\Downarrow\langle\sigma',\Gamma'\rangle}
+{\langle if\ b\ then\ c_1\ else\ c_2,\sigma,\Gamma\rangle\Downarrow\langle\sigma',\Gamma'\rangle}
+\and
+\inferrule*[right=\textsc{If-False}]
+{\langle b,\sigma\rangle\Downarrow false \quad \langle c_2,\sigma,\Gamma\rangle\Downarrow\langle\sigma',\Gamma'\rangle}
+{\langle if\ b\ then\ c_1\ else\ c_2,\sigma,\Gamma\rangle\Downarrow\langle\sigma',\Gamma'\rangle}
+\and
+\inferrule*[right=\textsc{Repeat-False}]
+{\langle b,\sigma\rangle\Downarrow false}
+{\langle repeat\ c\ while\ b,\sigma,\Gamma\rangle\Downarrow\langle\sigma,\Gamma\rangle}
+\and
+\inferrule*[right=\textsc{Repeat-True}]
+{\langle b,\sigma\rangle\Downarrow true \quad
+ \langle c,\sigma,\Gamma\rangle\Downarrow\langle\sigma_1,\Gamma_1\rangle \quad
+ \langle repeat\ c\ while\ b,\sigma_1,\Gamma_1\rangle\Downarrow\langle\sigma_2,\Gamma_2\rangle}
+{\langle repeat\ c\ while\ b,\sigma,\Gamma\rangle\Downarrow\langle\sigma_2,\Gamma_2\rangle}
+\end{mathpar}
+
+\subsection{Connect}
+
+\subsubsection*{Consulta de tipos y clasificación}
+\begin{mathpar}
+\inferrule*[right=\textsc{LookupTipo}]{}
+{lookupType(v,\Gamma)=t}
+\qquad
+\text{si }(v,t)\in\Gamma
+
+\inferrule*[right=\textsc{Eslinga-Cadena}]
+{lookupType(e,\Gamma)=Cadena(r)}
+{isEslinga(e,\Gamma)}
+
+\inferrule*[right=\textsc{Eslinga-Sintetica}]
+{lookupType(e,\Gamma)=Sintetica(r)}
+{isEslinga(e,\Gamma)}
+
+\inferrule*[right=\textsc{Conector-Gancho}]
+{lookupType(v,\Gamma)=Gancho(r)}
+{isConector(v,\Gamma)}
+
+\inferrule*[right=\textsc{Conector-Grillete}]
+{lookupType(v,\Gamma)=Grillete(r)}
+{isConector(v,\Gamma)}
+
+\inferrule*[right=\textsc{Conector-Percha}]
+{lookupType(v,\Gamma)=Percha(r)}
+{isConector(v,\Gamma)}
+
+\inferrule*[right=\textsc{Carga}]
+{lookupType(c,\Gamma)=TipoExpr(r)}
+{isCarga(c,\Gamma)}
+\end{mathpar}
+
+\subsubsection*{Evaluación de expresiones y resistencias}
+\begin{mathpar}
+\inferrule*[right=\textsc{Eval-Const}]{}
+{evalResistanceExp(\Gamma,Const\ r)=r}
+
+\inferrule*[right=\textsc{Eval-Var}]
+{lookupType(v,\Gamma)=t\quad nodeResistance(v,\Gamma)=r}
+{evalResistanceExp(\Gamma,Var\ v)=r}
+
+\inferrule*[right=\textsc{Eval-Unaria}]
+{evalResistanceExp(\Gamma,e)=r}
+{evalResistanceExp(\Gamma,UMinus\ e)=-r}
+
+\inferrule*[right=\textsc{Eval-Binaria}]
+{evalResistanceExp(\Gamma,e_1)=r_1\quad
+ evalResistanceExp(\Gamma,e_2)=r_2}
+{evalResistanceExp(\Gamma,e_1\oplus e_2)=r_1\oplus r_2}
+\end{mathpar}
+
+Una expresión binaria $e_1\oplus e_2$ puede usar $+$, $-$, $*$ o $/$;
+correspondientemente, $r_1\oplus r_2$ representa la misma operación sobre
+los valores evaluados.
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Resistencia-Gancho}]
+{lookupType(v,\Gamma)=Gancho(e)\quad evalResistanceExp(\Gamma,e)=r}
+{nodeResistance(v,\Gamma)=r}
+
+\inferrule*[right=\textsc{Resistencia-Grillete}]
+{lookupType(v,\Gamma)=Grillete(e)\quad evalResistanceExp(\Gamma,e)=r}
+{nodeResistance(v,\Gamma)=r}
+
+\inferrule*[right=\textsc{Resistencia-Percha}]
+{lookupType(v,\Gamma)=Percha(e)\quad evalResistanceExp(\Gamma,e)=r}
+{nodeResistance(v,\Gamma)=r}
+
+\inferrule*[right=\textsc{Resistencia-Eslinga}]
+{lookupType(v,\Gamma)=Cadena(e)\lor lookupType(v,\Gamma)=Sintetica(e) \\ 
+ \quad evalResistanceExp(\Gamma,e)=r}
+{nodeResistance(v,\Gamma)=r}
+
+\inferrule*[right=\textsc{Resistencia-Carga}]
+{lookupType(v,\Gamma)=TipoExpr(e)\quad evalResistanceExp(\Gamma,e)=r}
+{nodeResistance(v,\Gamma)=r}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Carga-Lista-Vacia}]{}
+{sumRamasLoad(\Gamma,[])=0}
+
+\inferrule*[right=\textsc{Carga-Rama-Carga}]
+{lookupType(c,\Gamma)=TipoExpr(e)\quad evalResistanceExp(\Gamma,e)=r}
+{ramaLoad(\Gamma,Rc\ e_s\ c)=r}
+
+\inferrule*[right=\textsc{Carga-Rama-Intermedia}]
+{sumRamasLoad(\Gamma,rs)=r}
+{ramaLoad(\Gamma,R\ enlace\ v\ rs)=r}
+
+\inferrule*[right=\textsc{Carga-Lista}]
+{ramaLoad(\Gamma,r_1)=r_1'\quad\cdots\quad
+ ramaLoad(\Gamma,r_n)=r_n'}
+{sumRamasLoad(\Gamma,[r_1,\ldots,r_n])=r_1'+\cdots+r_n'}
+\end{mathpar}
+
+\subsubsection*{Validación estructural de ramas}
+\begin{mathpar}
+\inferrule*[right=\textsc{Rama-Carga-Valida}]
+{isEslinga(e,\Gamma)\quad isCarga(c,\Gamma)}
+{validateRama(\Gamma,Rc\ e\ c)=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Rama-Intermedia-Valida}]
+{isEslinga(e,\Gamma)\quad isConector(v,\Gamma)
+ \quad validateRamas(\Gamma,rs)=\texttt{Right}()}
+{validateRama(\Gamma,R\ (En\ e)\ v\ rs)=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Rama-Percha-SinEslinga}]
+{lookupType(v,\Gamma)=Percha(r)
+ \quad validateRamas(\Gamma,rs)=\texttt{Right}()}
+{validateRama(\Gamma,R\ SinEslinga\ v\ rs)=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Ramas-Vacias}]{}
+{validateRamas(\Gamma,[])=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Ramas}] 
+{validateRama(\Gamma,r)=\texttt{Right}()
+ \quad validateRamas(\Gamma,rs)=\texttt{Right}()}
+{validateRamas(\Gamma,r:rs)=\texttt{Right}()}
+\end{mathpar}
+
+\subsubsection*{Validación de resistencia y consistencia por niveles}
+\begin{mathpar}
+\inferrule*[right=\textsc{Resistencia-Nodo-Valida}]
+{nodeResistance(v,\Gamma)=r\quad r\geq carga}
+{validateNodeResistance(\Gamma,v,carga)=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Resistencia-Nodo-Incorrecta}]
+{nodeResistance(v,\Gamma)=r\quad r < carga}
+{validateNodeResistance(\Gamma,v,carga)
+ =\texttt{Left}(\text{resistencia insuficiente})}
+
+\inferrule*[right=\textsc{Nivel-Homogeneo}]
+{\forall v\in L,
+ (\neg isPercha(v,\Gamma)\lor \neg isGanchoOGrillete(v,\Gamma))}
+{validatePerchaLevel(\Gamma,L)=\texttt{Right}()}
+
+\inferrule*[right=\textsc{Nivel-Mezclado}]
+{\exists p\in L:isPercha(p,\Gamma)
+ \quad\exists q\in L:isGanchoOGrillete(q,\Gamma)}
+{validatePerchaLevel(\Gamma,L)
+ =\texttt{Left}(\text{mezcla incompatible})}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Raiz}]
+{
+lookupType(g,\Gamma)=Gancho(e_g)
+\lor lookupType(g,\Gamma)=Grillete(e_g)
+\lor \\ \lor \ lookupType(g,\Gamma)=Percha(e_g)\\
+validateRamas(\Gamma,[r_1,\ldots,r_n])\\
+validatePerchaLevel(\Gamma,nodeLevelsFrom([r_1,\ldots,r_n]))\\
+validateNodeResistance(\Gamma,g,sumRamasLoad(\Gamma,[r_1,\ldots,r_n]))\\
+validateRamasResistance(\Gamma,[r_1,\ldots,r_n])
+}
+{
+\langle Connect\ g\ [r_1,\ldots,r_n],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{g\};}
+\texttt{\textbackslash Vertex\{r\_i\};}
+\texttt{\textbackslash draw (g)--(r\_i);}
+}
+\end{mathpar}
+
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-Intermedia}]
+{
+lookupType(v_1,\Gamma)=Gancho(e_1)
+\lor lookupType(v_1,\Gamma)=Grillete(e_1)
+\lor \\ \lor \ lookupType(v_1,\Gamma)=Percha(e_1)\\
+lookupType(v_2,\Gamma)=Gancho(e_2)
+\lor lookupType(v_2,\Gamma)=Grillete(e_2)
+\lor \\ \lor \  lookupType(v_2,\Gamma)=Percha(e_2)\\
+lookupType(e,\Gamma)=Cadena(e_e)
+\lor lookupType(e,\Gamma)=Sintetica(e_e)\\
+validateRamas(\Gamma,[r_1,\ldots,r_k])\\
+nodeResistance(v_1,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])\ge 0\\
+nodeResistance(e,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])
+}
+{
+\langle R\ (En\ e)\ v_2\ [r_1,\ldots,r_k],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\_2\};} \\ 
+\texttt{\textbackslash draw (v\_1)--(v\_2) con etiqueta de e;}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-SinEslinga}]
+{
+lookupType(v,\Gamma)=Percha(e_v)\\
+validateRamas(\Gamma,[r_1,\ldots,r_k])\\
+nodeResistance(v,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])
+}
+{
+\langle R\ SinEslinga\ v\ [r_1,\ldots,r_k],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\};}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-Carga}]
+{
+lookupType(e,\Gamma)=Cadena(e_e)
+\lor lookupType(e,\Gamma)=Sintetica(e_e)\\
+lookupType(carga,\Gamma)=TipoExpr(e_c)\\
+evalResistanceExp(\Gamma,e_e)\ge evalResistanceExp(\Gamma,e_c)
+}
+{
+\langle Rc\ e\ carga,\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{carga\};} \\ 
+\texttt{\textbackslash draw (padre)--(carga) con etiqueta de e;}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Percha}]
+{
+lookupType(v_i,\Gamma)=Percha(e_i)
+\quad\text{para todo }i=1,\ldots,n\\
+L_i=PerchaLevel(\Gamma,[v_1,\ldots,v_n])\\
+validatePerchaLevel(\Gamma,L_i)\\
+nodeResistance(v_i,\Gamma)=evalResistanceExp(\Gamma,e_i)\\
+|\,perchaLevelsFrom(\Gamma,[r_1,\ldots,r_n])\,|=n
+}
+{
+\langle Connect\ g\ [R\ (En\ e_1)\ v_1\ rs_1,\ldots,
+R\ (En\ e_n)\ v_n\ rs_n],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\_i\};} \\
+\texttt{\textbackslash draw (padre)--(v\_i) con etiqueta de e\_i;}
+\texttt{\textbackslash draw (v\_i)--(v\_j);}
+}
+\end{mathpar}
+
+
+\subsection{Enlace}
+\begin{mathpar}
+\inferrule*[right=\textsc{Enlace-ConEslinga}]
+{lookupType(e,\Gamma)=Cadena(r_e)
+ \lor lookupType(e,\Gamma)=Sintetica(r_e)
+ \quad lookupType(v,\Gamma)=Gancho(r_v)
+ \lor lookupType(v,\Gamma)=Grillete(r_v)
+ \lor lookupType(v,\Gamma)=Percha(r_v)
+ \quad validateRamas(\Gamma,rs)=\texttt{Right}()}
+{\langle R\ (En\ e)\ v\ rs,\sigma,\Gamma\rangle
+ \Downarrow
+ \texttt{\textbackslash Vertex\{v\};}
+ \texttt{\textbackslash draw (padre)--(v) con etiqueta de e;}}
+\and
+\inferrule*[right=\textsc{Enlace-SinEslinga}]
+{lookupType(v,\Gamma)=Percha(r_v)
+ \quad validateRamas(\Gamma,rs)=\texttt{Right}()}
+{\langle R\ SinEslinga\ v\ rs,\sigma,\Gamma\rangle
+ \Downarrow
+ \texttt{\textbackslash Vertex\{v\};}}
+\end{mathpar}
+
+\subsection{Each are}
+\begin{mathpar}
+\inferrule*[right=\textsc{Each-Eslinga}]
+{lookupDecl(v_i,\Gamma)=DeclEslinga
+ \quad\text{para todo }i=1,\ldots,n
+ \quad t=Cadena(r)
+ \lor t=Sintetica(r)
+ \quad t'=resolveTipo(\sigma,t)}
+{\langle Each\ [v_1,\ldots,v_n]\ t,\sigma,\Gamma\rangle
+ \Downarrow
+ \langle\sigma[v_1\mapsto evalTipo(t',\sigma),\ldots,
+ v_n\mapsto evalTipo(t',\sigma)],
+ \Gamma[v_1\mapsto t',\ldots,v_n\mapsto t']\rangle}
+\and
+\inferrule*[right=\textsc{Each-Conector}]
+{lookupDecl(v_i,\Gamma)=DeclConector
+ \quad\text{para todo }i=1,\ldots,n
+ \quad t=Gancho(r)
+ \lor t=Grillete(r)
+ \lor t=Percha(r)
+ \quad t'=resolveTipo(\sigma,t)}
+{\langle Each\ [v_1,\ldots,v_n]\ t,\sigma,\Gamma\rangle
+ \Downarrow
+ \langle\sigma[v_1\mapsto evalTipo(t',\sigma),\ldots,
+ v_n\mapsto evalTipo(t',\sigma)],
+ \Gamma[v_1\mapsto t',\ldots,v_n\mapsto t']\rangle}
+\end{mathpar}
+
+\section{Explicación de los comandos}
+\subsection{Comando declare}
+El comando \texttt{declare} permite declarar todas las variables que serán utilizadas en el programa. Cada variable debe especificar su tipo genérico: conector, eslinga o carga.
+
+Ejemplo:
+\begin{lstlisting}[style=dsl]
+declare{
+  carga ca1;
+  conector g1;
+  eslinga e1;
+};
+\end{lstlisting}
+En este ejemplo se declaran tres variables: una carga, un conector y una eslinga, que posteriormente podrán ser inicializadas y utilizadas en la construcción de la configuración de izaje.
+
+\subsection{Comando connect}
+El comando \texttt{connect} permite establecer las conexiones entre los distintos componentes de una configuración de izaje.
+
+La conexión se describe listando entre paréntesis los elementos por niveles. El enlace se hace según el orden de cada elemento en la lista anterior y posterior. Los niveles están dados por los paréntesis, es decir, dependiendo de la cantidad de paréntesis abiertos que tenga antes se determina el nivel en la configuración de izaje.
+
+El primer elemento siempre es de tipo conector, por lo general es el gancho de la grúa que actúa como raíz de la configuración de izaje. Luego, el siguiente nivel se configura por pares de eslingas y conectores.
+
+Para seguir la lógica de una configuración real, los conectores solo se pueden enlazar a eslingas y el último elemento siempre debe ser del tipo carga. Dicha carga debe estar unida a una eslinga.
+
+\subsection{Comando draw}
+El comando \texttt{draw} genera automáticamente un archivo \texttt{.tex} utilizando la librería \texttt{tkz-graph} de LaTeX.
+
+Durante la generación del archivo:
+\begin{itemize}
+\item cada componente de tipo conector constituye un nodo del grafo;
+\item cada componente de tipo carga constituye un nodo terminal;
+\item cada componente de tipo eslinga constituye una arista etiquetada entre dos nodos, indicando su tipo y la carga soportada.
+\end{itemize}
+El archivo generado puede compilarse posteriormente con LaTeX para obtener una representación gráfica de la configuración de izaje.
+
+\subsection{Comando Each are}
+Este comando sirve para simplificar la asignación de tipos específicos a variables ya declaradas en el comando \texttt{declare}.
+
+Ejemplo:
+\begin{lstlisting}[style=dsl]
+each c1, c2, c3 are cadena(6);
+\end{lstlisting}
+Esto significa que las variables \texttt{c1}, \texttt{c2} y \texttt{c3} declaradas como eslingas reciben el tipo cadena con la resistencia de 6 toneladas.
+
+\subsection{Expresiones del dominio}
+El lenguaje incorpora expresiones específicas para construir los distintos componentes de una configuración de izaje. Las expresiones disponibles son:
+\begin{itemize}
+\item \texttt{gancho(double)}
+\item \texttt{grillete(double)}
+\item \texttt{percha(double)}
+\item \texttt{cadena(double)}
+\item \texttt{sintetica(double)}
+\end{itemize}
+Cada una recibe una expresión de tipo \texttt{double} y devuelve un componente del tipo correspondiente con la capacidad indicada en toneladas.
+
+Ejemplo:
+\begin{itemize}
+\item \texttt{g1 = gancho(10);}
+\item \texttt{e1 = sintetica(5);}
+\item \texttt{gr1 = grillete(5);}
+\end{itemize}
+En este ejemplo se crea un gancho con capacidad de 10 toneladas, una eslinga sintética con capacidad de 5 toneladas y un grillete con capacidad de 5 toneladas, que luego podrán utilizarse en las conexiones definidas mediante el comando \texttt{connect}. Lo importante a tener en cuenta es que dichas variables previamente fueron decl

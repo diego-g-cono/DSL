@@ -1,0 +1,113 @@
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Raiz}]
+{
+lookupType(g,\Gamma)=Gancho(e_g)
+\lor lookupType(g,\Gamma)=Grillete(e_g)
+\lor \\ \lor \ lookupType(g,\Gamma)=Percha(e_g)\\
+validateRamas(\Gamma,[r_1,\ldots,r_n])\\
+validatePerchaLevel(\Gamma,nodeLevelsFrom([r_1,\ldots,r_n]))\\
+validateNodeResistance(\Gamma,g,sumRamasLoad(\Gamma,[r_1,\ldots,r_n]))\\
+validateRamasResistance(\Gamma,[r_1,\ldots,r_n])
+}
+{
+\langle Connect\ g\ [r_1,\ldots,r_n],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{g\};}
+\texttt{\textbackslash Vertex\{r\_i\};}
+\texttt{\textbackslash draw (g)--(r\_i);}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-Intermedia}]
+{
+lookupType(v_1,\Gamma)=Gancho(e_1)
+\lor lookupType(v_1,\Gamma)=Grillete(e_1)
+\lor \\ \lor \ lookupType(v_1,\Gamma)=Percha(e_1)\\
+lookupType(v_2,\Gamma)=Gancho(e_2)
+\lor lookupType(v_2,\Gamma)=Grillete(e_2)
+\lor \\ \lor \  lookupType(v_2,\Gamma)=Percha(e_2)\\
+lookupType(e,\Gamma)=Cadena(e_e)
+\lor lookupType(e,\Gamma)=Sintetica(e_e)\\
+validateRamas(\Gamma,[r_1,\ldots,r_k])\\
+nodeResistance(v_1,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])\ge 0\\
+nodeResistance(e,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])
+}
+{
+\langle R\ (En\ e)\ v_2\ [r_1,\ldots,r_k],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\_2\};} \\ 
+\texttt{\textbackslash draw (v\_1)--(v\_2) con etiqueta de e;}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-SinEslinga}]
+{
+lookupType(v,\Gamma)=Percha(e_v)\\
+validateRamas(\Gamma,[r_1,\ldots,r_k])\\
+nodeResistance(v,\Gamma)\ge sumRamasLoad(\Gamma,[r_1,\ldots,r_k])
+}
+{
+\langle R\ SinEslinga\ v\ [r_1,\ldots,r_k],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\};}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Rama-Carga}]
+{
+lookupType(e,\Gamma)=Cadena(e_e)
+\lor lookupType(e,\Gamma)=Sintetica(e_e)\\
+lookupType(carga,\Gamma)=TipoExpr(e_c)\\
+evalResistanceExp(\Gamma,e_e)\ge evalResistanceExp(\Gamma,e_c)
+}
+{
+\langle Rc\ e\ carga,\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{carga\};}
+\texttt{\textbackslash draw (padre)--(carga) con etiqueta de e;}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-Percha}]
+{
+lookupType(v_i,\Gamma)=Percha(e_i)
+\quad\text{para todo }i=1,\ldots,n\\
+L_i=PerchaLevel(\Gamma,[v_1,\ldots,v_n])\\
+validatePerchaLevel(\Gamma,L_i)\\
+nodeResistance(v_i,\Gamma)=evalResistanceExp(\Gamma,e_i)\\
+|\,perchaLevelsFrom(\Gamma,[r_1,\ldots,r_n])\,|=n
+}
+{
+\langle Connect\ g\ [R\ (En\ e_1)\ v_1\ rs_1,\ldots,
+R\ (En\ e_n)\ v_n\ rs_n],\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{v\_i\};}
+\texttt{\textbackslash draw (padre)--(v\_i) con etiqueta de e\_i;}
+\texttt{\textbackslash draw (v\_i)--(v\_j);}
+}
+\end{mathpar}
+
+\subsection{Enlace}
+\begin{mathpar}
+\inferrule*[right=\textsc{Enlace-Eslinga}]
+{(e,\Gamma)\Downarrow Eslinga}
+{\langle Connect\ var_1\ (R\ e\ var_2),\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{var\_1\};}
+\texttt{\textbackslash Vertex\{var\_2\};}
+\texttt{\textbackslash draw (var\_1)--(var\_2) con etiqueta de e;}}
+\and
+\inferrule*[right=\textsc{Enlace-SinEslinga}]
+{(e,\Gamma)\Downarrow SinEslinga\quad (var_2,\Gamma)\Downarrow Percha}
+{\langle Connect\ var_1\ (R\ e\ var_2),\sigma,\Gamma\rangle
+\Downarrow
+\texttt{\textbackslash Vertex\{var\_1\};}
+\texttt{\textbackslash Vertex\{var\_2\};}
+\texttt{\textbackslash draw (var\_1)--(var\_2);}}
+\end{mathpar}
+
+
