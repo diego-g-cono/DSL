@@ -60,5 +60,5 @@ each c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12 are cadena(6);
 
 connect g1(e1 p1(c1 gr1(c3 ca1)),null p2(c2 gr2(c4 ca2)),null p4 (c10 ca4),null p5(c8 gr5(c11 ca5)),null p6(c9 gr6(c12 ca6)),e2 p3(c5 gr3(c6 ca3)));
 
-draw
+draw;
 

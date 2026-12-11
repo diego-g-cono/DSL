@@ -1,7 +1,7 @@
 # Fdb version 4
-["pdflatex"] 1796336510.76433 "/home/diego/diego/programacionProfesional/tpFinal/rev1/informe_final.tex" "informe_final.pdf" "informe_final" 1796336510.84489 2
+["pdflatex"] 1796954566.1719 "/home/diego/diego/programacionProfesional/tpFinal/rev1/informe_final.tex" "informe_final.pdf" "informe_final" 1796954566.24991 2
   "/etc/texmf/web2c/texmf.cnf" 1794078934.76152 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/diego/diego/programacionProfesional/tpFinal/rev1/informe_final.tex" 1796336510.40867 31180 ba909f81ed0eb04588962879ed194e28 ""
+  "/home/diego/diego/programacionProfesional/tpFinal/rev1/informe_final.tex" 1796954565.76273 34634 f326e02fe63c92fe5f11e60a40946732 ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/ecrm1095.tfm" 1136768653 3584 929cdff2b7a8c11bd4d49fd68cb0ae70 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/public/cm/cmr10.tfm" 1136768653 1296 45809c5a464d5f32c8f98ba97c1bb47f ""
@@ -28,8 +28,8 @@
   "/usr/share/texlive/texmf-dist/web2c/texmf.cnf" 1769369718 41603 27f93b3067076450172040dcd57ca8b3 ""
   "/usr/share/texmf/web2c/texmf.cnf" 1769369718 41603 27f93b3067076450172040dcd57ca8b3 ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1794078950 2236308 ccddafd97717c488ae8f08b51164976e ""
-  "informe_final.aux" 1796336502.76398 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
-  "informe_final.tex" 1796336510.40867 31180 ba909f81ed0eb04588962879ed194e28 ""
+  "informe_final.aux" 1796954558.17153 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
+  "informe_final.tex" 1796954565.76273 34634 f326e02fe63c92fe5f11e60a40946732 ""
   "mathpartir.sty" 0 -1 0 ""
   (generated)
   "informe_final.aux"

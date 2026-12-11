@@ -38,16 +38,13 @@ declare{
 };
 
 
-g1 = gancho(30);
+g1 = gancho(50);
 
 ca1 = 6;
 ca2 = 6;
 ca3 = 6;
-ca4 = 6;
-ca5 = 6;
-ca6 = 6;
 
-e1 = sintetica(ca1*3);
+e1 = sintetica(ca1);
 e2 = sintetica(6);
 
 gr1 = grillete(6);
@@ -55,13 +52,13 @@ gr2 = grillete(6);
 gr3 = grillete(6);
 gr4 = grillete(6);
 gr5 = grillete(6);
-gr6 = grillete(18);
-p1 = percha(18);
+gr6 = grillete(1);
 
-each p2,p3,p4,p5,p6 are percha(6);
+each p1,p2,p3,p4,p5,p6 are percha(6);
 
-each c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12 are cadena(18);
+each c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12 are cadena(6);
 
-connect g1(e1 p1(c10 gr6(c5 p4(c3 ca1),null p5(c7 ca4),c6 p6(c8 ca5))),null p2(c2 gr2(c4 ca2)),e2 p3(c5 gr3(c6 ca3)));
+connect g1(e1 p1(c1 gr1(c3 ca1)),null p2(c2 gr2(c4 ca2)),null p4 (c10 ca4),null p5(c8 gr5(c11 ca5)),null p6(c9 gr6(c12 ca6)),e2 p3(c5 gr3(c6 ca3)));
 
-draw
+draw;
+
