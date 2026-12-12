@@ -541,24 +541,22 @@ Durante la generación del grafo, los elementos de tipo conector y carga se repr
 \begin{mathpar}
 \inferrule*[right=\textsc{Connect-Raiz}]
 {
-lookupType(id_g,\Gamma)\Downarrow Gancho(e_g)
-\lor lookupType(id_g,\Gamma)\Downarrow Grillete(e_g) \ \lor
-\\ \lor \ lookupType(id_g,\Gamma)\Downarrow Percha(e_g)\\
-validateRamas(\Gamma,(r:r_s))
+lookupType(id_g,\Gamma)\Downarrow Gancho(e_g) \ 
+validateRamas((r:r_s),\Gamma)
  \Downarrow \texttt{Right}()\\
-validatePerchaLevel(\Gamma,
- nodeLevelsFrom(r:r_s))
+validatePerchaLevel(
+ nodeLevelsFrom(r:r_s),\Gamma)
  \Downarrow \texttt{Right}()\\
-sumRamasLoad(\Gamma,(r:r_s))\Downarrow b\\
-validateNodeResistance(\Gamma,id_g,b)
+sumRamasLoad((r:r_s),\Gamma)\Downarrow b\\
+validateNodeResistance(id_g,b,\Gamma)
  \Downarrow \texttt{Right}()\\
-validateRamasResistance(\Gamma,(r:r_s))
+validateRamasResistance((r:r_s),\Gamma)
  \Downarrow \texttt{Right}()
 }
 {
-\langle Connect\ id_g\ (r:r_s),\sigma,\Gamma\rangle
+\langle Connect\ id_g\ ((R(En\ id_e) id_i) :r_s),\sigma,\Gamma\rangle
 \Rrightarrow 
-\texttt{\textbackslash Vertex\{id\_g\};}
+\texttt{\textbackslash Vertex\{id\_g\};} \\
 \texttt{\textbackslash Vertex\{id\_i\};}
 \texttt{\textbackslash draw (id\_g)--(id\_i);}
 }
@@ -576,15 +574,15 @@ lookupType(id_2,\Gamma)\Downarrow Gancho(e_2)
 \lor \\ \lor \ lookupType(id_2,\Gamma)\Downarrow Percha(e_2)\\
 lookupType(id_e,\Gamma)\Downarrow Cadena(e_e)
 \lor lookupType(id_e,\Gamma)\Downarrow Sintetica(e_e)\\
-validateRamas(\Gamma,(r:r_s))
+validateRamas((r:r_s),\Gamma)
  \Downarrow \texttt{Right}()\\
 nodeResistance(id_1,\Gamma)\Downarrow b_1\\
-sumRamasLoad(\Gamma,(r:r_s))\Downarrow b_2\\
+sumRamasLoad((r:r_s),\Gamma)\Downarrow b_2\\
 nodeResistance(id_e,\Gamma)\Downarrow b_e\\
 b_1\geq b_2\geq 0
 \quad b_e\geq b_2
 }
-{
+{...id_1
 \langle R\ (En\ id_e)\ id_2\ (r:r_s),
 \sigma,\Gamma\rangle
 \Rrightarrow 
@@ -594,42 +592,26 @@ b_1\geq b_2\geq 0
 }
 \end{mathpar}
 
-
-\begin{mathpar}
-\inferrule*[right=\textsc{Connect-Rama-SinEslinga}]
-{
-lookupType(id,\Gamma)\Downarrow Percha(e_v)\\
-validateRamas(\Gamma,(r:r_s))
- \Downarrow \texttt{Right}()\\
-nodeResistance(id,\Gamma)\Downarrow b_1\\
-sumRamasLoad(\Gamma,(r:r_s))\Downarrow b_2\\
-b_1\geq b_2
-}
-{
-\langle R\ SinEslinga\ id\ (r:r_s),
-\sigma,\Gamma\rangle
-\Rrightarrow 
-\texttt{\textbackslash Vertex\{id\};}
-}
-\end{mathpar}
-
-
 \begin{mathpar}
 \inferrule*[right=\textsc{Connect-Rama-Carga}]
 {
+lookupType(id_1,\Gamma)\Downarrow Gancho(e_1)
+\lor lookupType(id_1,\Gamma)\Downarrow Grillete(e_1) \
+\lor \\ \lor \ lookupType(id_1,\Gamma)\Downarrow Percha(e_1)\\
 lookupType(id_e,\Gamma)\Downarrow Cadena(e_e)
 \lor lookupType(id_e,\Gamma)\Downarrow Sintetica(e_e)\\
 lookupType(id_c,\Gamma)\Downarrow TipoExpr(e_c)\\
-evalResistanceExp(\Gamma,e_e)\Downarrow b_e\\
-evalResistanceExp(\Gamma,e_c)\Downarrow b_c\\
-b_e\geq b_c
+nodeResistance(id_e,\Gamma)\Downarrow b_e\\
+nodeResistance(id_c,\Gamma)\Downarrow b_c\\
+b_1\geq b_e\geq 0
+\quad b_e\geq b_c
 }
 {
-\langle Rc\ id_e\ id_c,\sigma,\Gamma\rangle
+...id_1\langle Rc\ id_e\ id_c,\sigma,\Gamma\rangle
 \Rrightarrow 
 \texttt{\textbackslash Vertex\{id\_c\};}
 \\
-\texttt{\textbackslash draw (padre)--(id\_c) con etiqueta de id\_e;}
+\texttt{\textbackslash draw (id\_1)--(id\_c) con etiqueta de id\_e;}
 }
 \end{mathpar}
 
@@ -639,19 +621,46 @@ b_e\geq b_c
 {
 lookupType(id_i,\Gamma)\Downarrow Percha(e_i)
 \quad\text{para todo }i=1,\ldots,n\\
-L_i=PerchaLevel(\Gamma,id_i) \quad\text{para todo }i=1,\ldots,n\\
-validatePerchaLevel(\Gamma,L_i)\Downarrow \texttt{Right}()\\
-nodeResistance(id_i,\Gamma)\Downarrow b_i\\
-|perchaLevelsFrom(\Gamma,(r:r_s))|=n
+sumRamasLoad((r:rs),\Gamma)\Downarrow b_r\\
+nodeResistance(id_i,\Gamma)\Downarrow b_i
+\quad b_i\ge b_r
+\quad\text{para todo }i=1,\ldots,n\\
+validateRamas((r:rs),\Gamma)\Downarrow\texttt{Right}()\\
+validatePerchaLevelConsistency((r:r_s),\Gamma)
+\Downarrow\texttt{Right}()
 }
 {
 \langle Connect\ id_g\
 [R\ (En\ e_i)\ id_i\ rs_i],
 \sigma,\Gamma\rangle
-\Rrightarrow 
+\Rrightarrow
 \texttt{\textbackslash Vertex\{id\_i\};}
 \\
-\texttt{\textbackslash draw (padre)--(id\_i) con etiqueta de e\_i;}
+\texttt{\textbackslash draw (id\_g)--(id\_i) con etiqueta de e\_i;}
+\\
+\texttt{\textbackslash draw (id\_i)--(id\_j);}
+}
+\end{mathpar}
+
+\begin{mathpar}
+\inferrule*[right=\textsc{Connect-SinEslinga}]
+{
+lookupType(id_i,\Gamma)\Downarrow Percha(e_i)
+\quad\text{para todo }i=1,\ldots,n\\
+sumRamasLoad((r:rs),\Gamma)\Downarrow b_r\\
+nodeResistance(id_i,\Gamma)\Downarrow b_i
+\quad b_i\ge b_r
+\quad\text{para todo }i=1,\ldots,n\\
+validateRamas((r:rs),\Gamma)\Downarrow\texttt{Right}()\\
+validatePerchaLevelConsistency((r:r_s),\Gamma)
+\Downarrow\texttt{Right}()
+}
+{
+\langle Connect\ id_g\
+[R\ SinEslinga\ id_i\ rs_i],
+\sigma,\Gamma\rangle
+\Rrightarrow
+\texttt{\textbackslash Vertex\{id\_i\};}
 \\
 \texttt{\textbackslash draw (id\_i)--(id\_j);}
 }
@@ -696,23 +705,18 @@ nodeResistance(id_i,\Gamma)\Downarrow b_i\\
 
 \begin{mathpar}
 \inferrule*[right=\textsc{Eval-Const}]{}
-{evalResistanceExp(\Gamma,Const\ r)\Downarrow r}
+{evalResistanceExp(Const\ b,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Eval-Var}]
-{lookupType(id,\Gamma)\Downarrow T
-\quad nodeResistance(id,\Gamma)\Downarrow r}
-{evalResistanceExp(\Gamma,Var\ id)\Downarrow r}
-
-\inferrule*[right=\textsc{Eval-Unaria}]
-{evalResistanceExp(\Gamma,e)\Downarrow r}
-{evalResistanceExp(\Gamma,UMinus\ e)\Downarrow -r}
+{nodeResistance(id,\Gamma)\Downarrow b}
+{evalResistanceExp(Var\ id,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Eval-Binaria}]
-{evalResistanceExp(\Gamma,e_1)\Downarrow r_1
+{evalResistanceExp(e_1,\Gamma)\Downarrow b_1
 \quad
- evalResistanceExp(\Gamma,e_2)\Downarrow r_2}
-{evalResistanceExp(\Gamma,e_1\oplus e_2)\Downarrow
- r_1\oplus r_2}
+ evalResistanceExp(e_2,\Gamma)\Downarrow b_2}
+{evalResistanceExp(e_1\oplus e_2,\Gamma)\Downarrow
+ b_1\oplus b_2}
 \end{mathpar}
 
 Una expresión binaria $e_1\oplus e_2$ puede utilizar
@@ -724,51 +728,50 @@ los valores evaluados.
 \begin{mathpar}
 \inferrule*[right=\textsc{Resistencia-Gancho}]
 {lookupType(id,\Gamma)\Downarrow Gancho(e)
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{nodeResistance(id,\Gamma)\Downarrow r}
+\quad evalResistanceExp(e,\Gamma)\Downarrow b}
+{nodeResistance(id,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Resistencia-Grillete}]
-{lookupType(id,\Gamma)\Downarrow Grillete(e)
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{nodeResistance(id,\Gamma)\Downarrow r}
+{lookupType(\Gamma,id)\Downarrow Grillete(e)
+\quad evalResistanceExp(e,\Gamma)\Downarrow b}
+{nodeResistance(id,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Resistencia-Percha}]
 {lookupType(id,\Gamma)\Downarrow Percha(e)
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{nodeResistance(id,\Gamma)\Downarrow r}
+\quad evalResistanceExp(e,\Gamma)\Downarrow b}
+{nodeResistance(id,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Resistencia-Eslinga}]
 {lookupType(id,\Gamma)\Downarrow Cadena(e)
 \lor lookupType(id,\Gamma)\Downarrow Sintetica(e) \\
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{nodeResistance(id,\Gamma)\Downarrow r}
+\quad evalResistanceExp(e,\Gamma)\Downarrow b}
+{nodeResistance(id,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Resistencia-Carga}]
 {lookupType(id,\Gamma)\Downarrow TipoExpr(e)
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{nodeResistance(id,\Gamma)\Downarrow r}
+\quad evalResistanceExp(e,\Gamma)\Downarrow b}
+{nodeResistance(id,\Gamma)\Downarrow b}
 \end{mathpar}
 
 
 \begin{mathpar}
 \inferrule*[right=\textsc{Carga-Lista-Vacia}]{}
-{sumRamasLoad(\Gamma,[])\Downarrow 0}
+{sumRamasLoad([],\Gamma)\Downarrow 0}
 
 \inferrule*[right=\textsc{Carga-Rama-Carga}]
 {lookupType(id_c,\Gamma)\Downarrow TipoExpr(e)
-\quad evalResistanceExp(\Gamma,e)\Downarrow r}
-{ramaLoad(\Gamma,Rc\ id_e\ id_c)\Downarrow r}
+\quad evalResistanceExp(e,\Gamma)\Downarrow b\\
+lookupType(id_e,\Gamma)\Downarrow Eslinga(e)}
+{ramaLoad(Rc\ id_e\ id_c,\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Carga-Rama-Intermedia}]
-{sumRamasLoad(\Gamma,rs)\Downarrow r}
-{ramaLoad(\Gamma,R\ enlace\ id\ rs)\Downarrow r}
+{sumRamasLoad((r:rs),\Gamma)\Downarrow b}
+{ramaLoad(R\ (En\ e_i)\ id\ (r:rs),\Gamma)\Downarrow b}
 
 \inferrule*[right=\textsc{Carga-Lista}]
-{ramaLoad(\Gamma,b_1)\Downarrow r_1
-\quad\cdots\quad
- ramaLoad(\Gamma,b_n)\Downarrow r_n}
-{sumRamasLoad(\Gamma,[b_1,\ldots,b_n])
- \Downarrow r_1+\cdots+r_n}
+{ramaLoad(r_i,\Gamma)\Downarrow b_i \ i=1\dots n}
+{sumRamasLoad((b:b_s),\Gamma)
+ \Downarrow b + sumaRamasLoad\ (b_s,\Gamma)}
 \end{mathpar}
 
 
@@ -778,29 +781,29 @@ los valores evaluados.
 \inferrule*[right=\textsc{Rama-Carga-Valida}]
 {isEslinga(id_e,\Gamma)\Downarrow \texttt{True}
 \quad isCarga(id_c,\Gamma)\Downarrow \texttt{True}}
-{validateRama(\Gamma,Rc\ id_e\ id_c)
+{validateRama(Rc\ id_e\ id_c,\Gamma)
  \Downarrow \texttt{Right}()}
 
 \inferrule*[right=\textsc{Rama-Intermedia-Valida}]
 {isEslinga(id_e,\Gamma)\Downarrow \texttt{True}
 \quad isConector(id,\Gamma)\Downarrow \texttt{True} \\
-\quad validateRamas(\Gamma,rs)\Downarrow \texttt{Right}()}
-{validateRama(\Gamma,R\ (En\ id_e)\ id\ rs)
+\quad validateRamas(rs,\Gamma)\Downarrow \texttt{Right}()}
+{validateRama(R\ (En\ id_e)\ id\ rs,\Gamma)
  \Downarrow \texttt{Right}()}
 
 \inferrule*[right=\textsc{Rama-Percha-SinEslinga}]
 {lookupType(id,\Gamma)\Downarrow Percha(e)
-\quad validateRamas(\Gamma,rs)\Downarrow \texttt{Right}()}
-{validateRama(\Gamma,R\ SinEslinga\ id\ rs)
+\quad validateRamas(rs,\Gamma)\Downarrow \texttt{Right}()}
+{validateRama(R\ SinEslinga\ id\ rs,\Gamma)
  \Downarrow \texttt{Right}()}
 
 \inferrule*[right=\textsc{Ramas-Vacias}]{}
-{validateRamas(\Gamma,[])\Downarrow \texttt{Right}()}
+{validateRamas([],\Gamma)\Downarrow \texttt{Right}()}
 
 \inferrule*[right=\textsc{Ramas}]
-{validateRama(\Gamma,b)\Downarrow \texttt{Right}()
-\quad validateRamas(\Gamma,rs)\Downarrow \texttt{Right}()}
-{validateRamas(\Gamma,b:rs)\Downarrow \texttt{Right}()}
+{validateRama(r,\Gamma)\Downarrow \texttt{Right}()
+\quad validateRamas(rs,\Gamma)\Downarrow \texttt{Right}()}
+{validateRamas((r:rs),\Gamma)\Downarrow \texttt{Right}()}
 \end{mathpar}
 
 
@@ -808,31 +811,39 @@ los valores evaluados.
 
 \begin{mathpar}
 \inferrule*[right=\textsc{Resistencia-Nodo-Valida}]
-{nodeResistance(id,\Gamma)\Downarrow r
-\quad r\geq carga}
-{validateNodeResistance(\Gamma,id,carga)
+{lookupType(id_c,\Gamma)\Downarrow TipoExpr(e)
+\quad evalResistanceExp(e,\Gamma)\Downarrow b_c \\ nodeResistance(id,\Gamma)\Downarrow b
+\quad b\geq b_c}
+{validateNodeResistance(id,id_c,\Gamma)
  \Downarrow \texttt{Right}()}
 
 \inferrule*[right=\textsc{Resistencia-Nodo-Incorrecta}]
-{nodeResistance(id,\Gamma)\Downarrow r
-\quad r<carga}
-{validateNodeResistance(\Gamma,id,carga)
+{lookupType(id_c,\Gamma)\Downarrow TipoExpr(e)
+\quad evalResistanceExp(e,\Gamma)\Downarrow b_c \\ nodeResistance(id,\Gamma)\Downarrow b
+\quad b< b_c}
+{validateNodeResistance(id,id_c,\Gamma)
  \Downarrow \texttt{Left}(\text{resistencia insuficiente})}
 
 \inferrule*[right=\textsc{Nivel-Homogeneo}]
-{\forall id\in L,\ 
-(\neg isPercha(id,\Gamma)\lor
- \neg isGanchoOGrillete(id,\Gamma))}
-{validatePerchaLevel(\Gamma,L)\Downarrow \texttt{Right}()}
+{L = nodeLevelsFrom(r:r_s) \\
+\exists id_p\in L:
+isPercha(id_p,\Gamma)\Downarrow\texttt{True}
+\quad
+\nexists id_q\in L:
+isGanchoOGrillete(id_q,\Gamma)\Downarrow\texttt{True}
+}
+{validatePerchaLevel(L,\Gamma)\Downarrow\texttt{Right}()}
 
 \inferrule*[right=\textsc{Nivel-Mezclado}]
-{\exists id_p\in L:
- isPercha(id_p,\Gamma)
+{L = nodeLevelsFrom(r:r_s) \\
+\exists id_p\in L:
+isPercha(id_p,\Gamma)\Downarrow\texttt{True}
 \quad
- \exists id_q\in L:
- isGanchoOGrillete(id_q,\Gamma)}
-{validatePerchaLevel(\Gamma,L)
- \Downarrow \texttt{Left}(\text{mezcla incompatible})}
+\exists id_q\in L:
+isGanchoOGrillete(id_q,\Gamma)\Downarrow\texttt{True}
+}
+{validatePerchaLevel(L,\Gamma)
+ \Downarrow\texttt{Left}(\text{mezcla incompatible})}
 \end{mathpar}
 
 \subsection{Enlace}
@@ -840,28 +851,36 @@ los valores evaluados.
 \begin{mathpar}
 \inferrule*[right=\textsc{Enlace-ConEslinga}]
 {
-lookupType(id_e,\Gamma)\Downarrow Cadena(e_r)
-\lor lookupType(id_e,\Gamma)\Downarrow Sintetica(e_r)\\
-lookupType(id,\Gamma)\Downarrow Gancho(e_v)
-\lor lookupType(id,\Gamma)\Downarrow Grillete(e_v)
-\lor \\ \lor \  lookupType(id,\Gamma)\Downarrow Percha(e_v)\\
-validateRamas(\Gamma,rs)\Downarrow \texttt{Right}()
+lookupType(id_c,\Gamma)\Downarrow Gancho(e_c)
+\lor lookupType(id_c,\Gamma)\Downarrow Grillete(e_c)
+\lor \\ \lor \  lookupType(id_c,\Gamma)\Downarrow Percha(e_c)\\
+lookupType(id_e,\Gamma)\Downarrow Cadena(e_e)
+\lor lookupType(id_e,\Gamma)\Downarrow Sintetica(e_e)\\
+lookupType(id,\Gamma)\Downarrow Gancho(e)
+\lor lookupType(id,\Gamma)\Downarrow Grillete(e)
+\lor \\ \lor \  lookupType(id,\Gamma)\Downarrow Percha(e)
 }
-{
+{...id_c
 \langle R\ (En\ id_e)\ id\ rs,\sigma,\Gamma\rangle
 \Rrightarrow \\
 \texttt{\textbackslash Vertex\{id\};}
-\texttt{\textbackslash draw (padre)--(id) con etiqueta de id\_e;}
+\texttt{\textbackslash draw (id\_c)--(id) con etiqueta de id\_e;}
 }
 \and
 \inferrule*[right=\textsc{Enlace-SinEslinga}]
 {
-lookupType(id,\Gamma)\Downarrow Percha(e_v)
-\quad validateRamas(\Gamma,rs)\Downarrow \texttt{Right}()
+lookupType(id_c,\Gamma)\Downarrow Gancho(e_c)
+\lor lookupType(id_c,\Gamma)\Downarrow Grillete(e_c)
+\lor \\ \lor \  lookupType(id_c,\Gamma)\Downarrow Percha(e_c)\\
+lookupType(id_e,\Gamma)\Downarrow Cadena(e_e)
+\lor lookupType(id_e,\Gamma)\Downarrow Sintetica(e_e)\\
+lookupType(id,\Gamma)\Downarrow Gancho(e)
+\lor lookupType(id,\Gamma)\Downarrow Grillete(e)
+\lor \\ \lor \  lookupType(id,\Gamma)\Downarrow Percha(e)
 }
-{
+{...id_c
 \langle R\ SinEslinga\ id\ rs,\sigma,\Gamma\rangle
-\Rrightarrow 
+\Rrightarrow \\
 \texttt{\textbackslash Vertex\{id\};}
 }
 \end{mathpar}
@@ -872,35 +891,37 @@ lookupType(id,\Gamma)\Downarrow Percha(e_v)
 \begin{mathpar}
 \inferrule*[right=\textsc{Each-Eslinga}]
 {
-lookupDecl(id_i,\Gamma)\Downarrow DeclEslinga
-\quad\text{para todo }i=1,\ldots,n\\
-t=Cadena(e)\lor t=Sintetica(e)\\
-resolveTipo(\sigma,t)\Downarrow t'\\
-evalTipo(t',\sigma)\Downarrow r
+lookupDecl((id:id_s),\Gamma)\Downarrow DeclEslinga\\
+resolveTipo(t,\sigma)\Downarrow Cadena(e)\lor
+resolveTipo(t,\sigma)\Downarrow Sintetica(e)\\
+evalTipo(Cadena(e),\sigma)\Downarrow b\lor
+evalTipo(Sintetica(e),\sigma)\Downarrow b
 }
 {
-\langle Each\ [id_1,\ldots,id_n]\ t,\sigma,\Gamma\rangle
+\langle Each\ (id:id_s)\ t,\sigma,\Gamma\rangle
 \Downarrow
 \langle
-\sigma[id_1\mapsto r,\ldots,id_n\mapsto r],
-\Gamma[id_1\mapsto t',\ldots,id_n\mapsto t']
+\sigma[id_1\mapsto b,\ldots,id_n\mapsto b],
+\Gamma[id_1\mapsto t,\ldots,id_n\mapsto t]
 \rangle
 }
 \and
-\inferrule*[right=\textsc{Each-Conector}]
+\inferrule*[right=\textsc{Each-Eslinga}]
 {
-lookupDecl(id_i,\Gamma)\Downarrow DeclConector
-\quad\text{para todo }i=1,\ldots,n\\
-t=Gancho(e)\lor t=Grillete(e)\lor t=Percha(e)\\
-resolveTipo(\sigma,t)\Downarrow t'\\
-evalTipo(t',\sigma)\Downarrow r
+lookupDecl((id:id_s),\Gamma)\Downarrow DeclConector\\
+resolveTipo(t,\sigma)\Downarrow Gancho(e)\lor
+resolveTipo(t,\sigma)\Downarrow Grillete(e)\lor \\
+resolveTipo(t,\sigma)\Downarrow Percha(e)\\
+evalTipo(Gancho(e),\sigma)\Downarrow b\lor
+evalTipo(Grillete(e),\sigma)\Downarrow b \ \lor \\
+evalTipo(Grillete(e),\sigma)\Downarrow b
 }
 {
-\langle Each\ [id_1,\ldots,id_n]\ t,\sigma,\Gamma\rangle
+\langle Each\ (id:id_s)\ t,\sigma,\Gamma\rangle
 \Downarrow
 \langle
-\sigma[id_1\mapsto r,\ldots,id_n\mapsto r],
-\Gamma[id_1\mapsto t',\ldots,id_n\mapsto t']
+\sigma[id_1\mapsto b,\ldots,id_n\mapsto b],
+\Gamma[id_1\mapsto t,\ldots,id_n\mapsto t]
 \rangle
 }
 \end{mathpar}

@@ -224,6 +224,10 @@ updateTypeMap var tipo ((x, y):xs)
 validateConnect :: [String] -> [(String, Decl)] -> TypeMap -> Variable -> [Rama] -> Either String ()
 validateConnect declNames declMap typeMap g ramas = do
   validateVariable declNames g
+  case lookupType g typeMap of
+    Just (Gancho _) -> Right ()
+    Just _ -> Left ("El nodo raíz '" ++ g ++ "' debe ser de tipo gancho.")
+    Nothing -> Left ("El nodo raíz '" ++ g ++ "' debe tener asignado el tipo gancho.")
   validateRamas declMap declNames typeMap ramas
   validatePerchaLevelConsistency typeMap ramas
   validateResistanceSupport typeMap g ramas

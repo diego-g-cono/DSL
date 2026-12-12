@@ -38,7 +38,7 @@ declare{
 };
 
 
-g1 = gancho(30);
+g1 = percha(30);
 
 ca1 = 6;
 ca2 = 6;
