@@ -129,10 +129,6 @@ boolvalue = try (do reserved dsl "true"
          <|> try (do reserved dsl "false"
                      return BFalse)
 
------------------------------------
---- Parser de each
------------------------------------
-
 
 -----------------------------------
 --- Parser de comandos

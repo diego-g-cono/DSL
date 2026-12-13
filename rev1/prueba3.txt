@@ -38,7 +38,7 @@ declare{
 };
 
 
-g1 = percha(30);
+g1 = gancho(30);
 
 ca1 = 6;
 ca2 = 6;
@@ -47,7 +47,7 @@ ca4 = 6;
 ca5 = 6;
 ca6 = 6;
 
-e1 = sintetica(ca1*3);
+e1 = sintetica(18);
 e2 = sintetica(6);
 
 gr1 = grillete(6);
