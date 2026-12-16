@@ -13,6 +13,22 @@ type TypeMap = [(Variable, Tipo)]
 initState :: State
 initState = []
 
+-- Valida que el programa sea consistente antes de ejecutarlo.
+validateProgram :: Program -> Either String Program
+validateProgram (Program decls asigs comm) =
+  let declNames = map declName decls -- ["x", "y", ...]
+      declMap = map (\d -> (declName d, d)) decls -- [("x", DeclConector "x"), ("y", DeclEslinga "y"), ...]
+      duplicateNames = findDuplicates declNames
+      state = evalAsigs asigs initState
+      typeMap = asigTypeMap state asigs
+  in if not (null duplicateNames)
+      then Left ("Hay declaraciones duplicadas: " ++ intercalate ", " duplicateNames)
+      else do
+        validateAsigs declMap asigs -- Revisa que las asignaciones tengan tipos compatibles con las declaraciones.
+        validateAsigVars declNames asigs -- Revisa que todas las variables usadas en asignaciones estén declaradas.
+        validateCommWithTypeMap declNames declMap typeMap comm
+        Right (Program decls asigs comm)
+
 -- Busca el tipo de una variable dentro del mapa de tipos.
 lookupType :: Variable -> TypeMap -> Maybe Tipo
 lookupType = lookup
@@ -79,21 +95,7 @@ makeTypeMap (Asig var tipo : as) = (var, tipo) : makeTypeMap as
 evalAsig :: State -> Asig -> State
 evalAsig st (Asig var tipo) = update var (evalTipo tipo st) st
 
--- Valida que el programa sea consistente antes de ejecutarlo.
-validateProgram :: Program -> Either String Program
-validateProgram (Program decls asigs comm) =
-  let declNames = map declName decls
-      declMap = map (\d -> (declName d, d)) decls
-      duplicateNames = findDuplicates declNames
-      state = evalAsigs asigs initState
-      typeMap = asigTypeMap state asigs
-  in if not (null duplicateNames)
-      then Left ("Hay declaraciones duplicadas: " ++ intercalate ", " duplicateNames)
-      else do
-        validateAsigs declMap asigs
-        validateAsigVars declNames asigs
-        _ <- validateCommWithTypeMap declNames declMap typeMap comm
-        return (Program decls asigs comm)
+
 
 -- Genera un mapa de tipos a partir de asignaciones ya resueltas.
 asigTypeMap :: State -> [Asig] -> TypeMap
@@ -182,7 +184,7 @@ validateCommWithTypeMap declNames declMap typeMap (Let var exp) = do validateVar
 validateCommWithTypeMap declNames declMap typeMap (Each vars tipo) = do validateEachVariables declNames vars
                                                                         validateEachAsigns declMap vars tipo
                                                                         let eachState = evalAsigs (map (\var -> Asig var tipo) vars) initState
-                                                                            resolvedTipo = resolveTipo eachState tipo
+                                                                            resolvedTipo = resolveTipo eachState tipo --arma mapa de tipos del each
                                                                         Right (updateEachTypeInValidation vars resolvedTipo typeMap)
 validateCommWithTypeMap declNames declMap typeMap (Seq c1 c2) = do typeMap1 <- validateCommWithTypeMap declNames declMap typeMap c1
                                                                    validateCommWithTypeMap declNames declMap typeMap1 c2
@@ -224,13 +226,39 @@ updateTypeMap var tipo ((x, y):xs)
 validateConnect :: [String] -> [(String, Decl)] -> TypeMap -> Variable -> [Rama] -> Either String ()
 validateConnect declNames declMap typeMap g ramas = do
   validateVariable declNames g
+  validateConnectVariableTypes typeMap (g : collectConnectVariables ramas)
   case lookupType g typeMap of
     Just (Gancho _) -> Right ()
     Just _ -> Left ("El nodo raíz '" ++ g ++ "' debe ser de tipo gancho.")
     Nothing -> Left ("El nodo raíz '" ++ g ++ "' debe tener asignado el tipo gancho.")
-  validateRamas declMap declNames typeMap ramas
+  validateRamas declMap declNames typeMap ramas --valida que las ramas cumplan con eslinga conector y elinga carga
   validatePerchaLevelConsistency typeMap ramas
   validateResistanceSupport typeMap g ramas
+
+-- Reúne las variables que aparecen en las ramas de un Connect.
+collectConnectVariables :: [Rama] -> [Variable]
+collectConnectVariables [] = []
+collectConnectVariables (R (En eslinga) conector ramas:rest) =
+  eslinga : conector : collectConnectVariables ramas ++ collectConnectVariables rest
+collectConnectVariables (R SinEslinga conector ramas:rest) =
+  conector : collectConnectVariables ramas ++ collectConnectVariables rest
+collectConnectVariables (Rc eslinga carga:rest) =
+  eslinga : carga : collectConnectVariables rest
+
+-- Informa si una variable usada en el grafo no recibió ningún tipo.
+validateConnectVariableTypes :: TypeMap -> [Variable] -> Either String ()
+validateConnectVariableTypes typeMap variables =
+  case findMissingConnectType typeMap (nub variables) of
+    Nothing -> Right ()
+    Just var -> Left ("La variable '" ++ var ++ "' se usa en el connect pero no se le asignó un tipo.")
+
+-- Busca la primera variable de Connect que no tenga tipo asignado.
+findMissingConnectType :: TypeMap -> [Variable] -> Maybe Variable
+findMissingConnectType _ [] = Nothing
+findMissingConnectType typeMap (var:vars) =
+  case lookupType var typeMap of
+    Nothing -> Just var
+    Just _ -> findMissingConnectType typeMap vars
 
 -- Comprueba recursivamente las resistencias de la raíz, los conectores y las eslingas.
 validateResistanceSupport :: TypeMap -> Variable -> [Rama] -> Either String ()
@@ -386,9 +414,14 @@ evalCommWithTypeMap (Seq c0 c1) s typeMap =
 evalCommWithTypeMap (Cond b c0 c1) s typeMap =
   if evalBoolExp b s then evalCommWithTypeMap c0 s typeMap else evalCommWithTypeMap c1 s typeMap
 evalCommWithTypeMap (Repeat c b) s typeMap =
-  if evalBoolExp b s then evalCommWithTypeMap (Seq c (Repeat c b)) s typeMap else (s, typeMap)
+  let (s1, typeMap1) = evalCommWithTypeMap c s typeMap
+  in if evalBoolExp b s1
+       then (s1, typeMap1)
+       else evalCommWithTypeMap (Repeat c b) s1 typeMap1
 evalCommWithTypeMap (Connect g ramas) s typeMap =
-  unsafePerformIO (writeFile "izaje.tex" (renderGraphWithTypeMap typeMap (Connect g ramas)) >> return (s, typeMap))
+  case findMissingConnectType typeMap (nub (g : collectConnectVariables ramas)) of
+    Just var -> error ("La variable '" ++ var ++ "' se usa en el connect pero no se le asignó un tipo.")
+    Nothing -> unsafePerformIO (writeFile "izaje.tex" (renderGraphWithTypeMap typeMap (Connect g ramas)) >> return (s, typeMap))
 
 -- Asigna a cada variable del bloque each el valor correspondiente de su tipo.
 evalEach :: [Variable] -> Tipo -> State -> State

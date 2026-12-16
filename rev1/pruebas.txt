@@ -32,12 +32,13 @@ declare{
     carga ca6;
 };
 
-g1 = gancho (36);
+g1 = gancho(36);
 e1 = cadena (12);
 e2 = cadena (12);
 gr1 = grillete(12);
 gr2 = grillete(12);
 each p1,p2,p3,p4,p5,p6,p7,p8 are percha(12);
+
 
 each e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14 are sintetica (12);
 
